@@ -5,6 +5,8 @@ import { getSubjectList } from '../../../redux/sclassRelated/sclassHandle';
 import {
     Paper, Box, IconButton, CircularProgress, Typography, Tooltip,
 } from '@mui/material';
+import DataListFilter from '../../../components/DataListFilter';
+import ListViewToolbar from '../../../components/ListViewToolbar';
 import DeleteIcon from "@mui/icons-material/Delete";
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import TableTemplate from '../../../components/TableTemplate';
@@ -17,12 +19,17 @@ import styled from 'styled-components';
 const ShowSubjects = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const urlParams = new URLSearchParams(window.location.search);
+    const schoolId = urlParams.get('schoolId');
     const { subjectsList, loading, error, response } = useSelector((state) => state.sclass);
     const { currentUser } = useSelector(state => state.user);
 
+    // Ensure subjectsList is always an array
+    const safeSubjectsList = Array.isArray(subjectsList) ? subjectsList : [];
+
     useEffect(() => {
-        dispatch(getSubjectList(currentUser._id, "AllSubjects"));
-    }, [currentUser._id, dispatch]);
+        dispatch(getSubjectList(schoolId || currentUser._id, "AllSubjects"));
+    }, [currentUser._id, dispatch, schoolId]);
 
     if (error) {
         console.error(error);
@@ -30,6 +37,8 @@ const ShowSubjects = () => {
 
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
+    const [search, setSearch] = useState("");
+    const [filterClass, setFilterClass] = useState("");
 
     const deleteHandler = (deleteID, address) => {
         setMessage("🚫 Sorry, the delete function has been disabled for now.");
@@ -45,13 +54,22 @@ const ShowSubjects = () => {
         { id: 'sclassName', label: '🏫 Class', minWidth: 170 },
     ];
 
-    const subjectRows = subjectsList.map((subject) => ({
-        subName: subject.subName,
-        sessions: subject.sessions,
-        sclassName: subject.sclassName.sclassName,
-        sclassID: subject.sclassName._id,
-        id: subject._id,
+    const subjectRows = safeSubjectsList.map((subject) => ({
+        subName: subject?.subName ?? 'N/A',
+        sessions: subject?.sessions ?? 0,
+        sclassName: subject?.sclassName?.sclassName ?? subject?.sclassName ?? 'N/A',
+        sclassID: subject?.sclassName?._id ?? subject?._id,
+        id: subject?._id,
     }));
+
+    const uniqueClasses = [...new Set(subjectRows.map((r) => r.sclassName).filter(Boolean))];
+    const filteredSubjectRows = subjectRows.filter((row) => {
+        const matchSearch = !search || [row.subName, String(row.sessions), row.sclassName].some(
+            (v) => String(v ?? '').toLowerCase().includes(search.toLowerCase())
+        );
+        const matchClass = !filterClass || row.sclassName === filterClass;
+        return matchSearch && matchClass;
+    });
 
     const SubjectsButtonHaver = ({ row }) => (
         <ButtonContainer>
@@ -96,8 +114,19 @@ const ShowSubjects = () => {
                         </Box>
                     {/* ) : ( */}
                         <StyledPaper>
-                            {Array.isArray(subjectsList) && subjectsList.length > 0 && (
-                                <TableTemplate buttonHaver={SubjectsButtonHaver} columns={subjectColumns} rows={subjectRows} />
+                            <DataListFilter
+                                searchValue={search}
+                                onSearchChange={(e) => setSearch(e.target.value)}
+                                searchPlaceholder="Search by subject name, sessions, class..."
+                                selectFilters={[{ label: 'Class', value: filterClass, onChange: (e) => setFilterClass(e.target.value), options: uniqueClasses.map((c) => ({ value: c, label: c })) }]}
+                            />
+                            <ListViewToolbar
+                                exportColumns={subjectColumns}
+                                exportRows={filteredSubjectRows}
+                                exportFilename="subjects-list"
+                            />
+                            {safeSubjectsList.length > 0 && (
+                                <TableTemplate buttonHaver={SubjectsButtonHaver} columns={subjectColumns} rows={filteredSubjectRows} />
                             )}
                             <SpeedDialTemplate actions={actions} />
                         </StyledPaper>

@@ -12,14 +12,19 @@ import {
   Button,
   Stack,
 } from "@mui/material";
+import DataListFilter from "../../../components/DataListFilter";
+import ListViewToolbar from "../../../components/ListViewToolbar";
 import styled from "styled-components";
 import TableTemplate from "../../../components/TableViewTemplate";
 import { getAPI } from '../../../redux/getApiRelated/getApiHandle';
+import { useNavigate } from "react-router-dom";
 
 const SchoolList = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { listData, loading } = useSelector((state) => state.getAPI);
   const [selectedSchool, setSelectedSchool] = useState("");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     dispatch(getAPI("?role=Admin", "Admin"));
@@ -32,24 +37,42 @@ const SchoolList = () => {
     setSelectedSchool(event.target.value);
   };
 
-  const filteredSchools = listData?.filter(
-    (admin) => !selectedSchool || admin.schoolName === selectedSchool
-  );
+  const filteredSchools = listData?.filter((admin) => {
+    const matchSchool = !selectedSchool || admin.schoolName === selectedSchool;
+    const matchSearch = !search || [admin.name, admin.email, admin.schoolName].some(
+      (v) => String(v ?? '').toLowerCase().includes(search.toLowerCase())
+    );
+    return matchSchool && matchSearch;
+  });
 
-  const schoolRows = filteredSchools?.map((admin) => ({
+  const schoolExportColumns = [
+  { id: "name", label: "Name" },
+  { id: "email", label: "Email" },
+  { id: "school", label: "School" },
+];
+const schoolExportRows = filteredSchools?.map((admin) => ({
+  name: admin.name,
+  email: admin.email,
+  school: admin.schoolName,
+})) ?? [];
+
+const schoolRows = filteredSchools?.map((admin) => ({
     name: admin.name,
-    email: admin.email,
+    email: admin.email,  
     school: admin.schoolName,
     actions: (
       <Stack direction="row" spacing={1}>
-        <Button variant="contained" color="primary" size="small">
+        <Button variant="contained" color="primary" size="small" onClick={() => navigate(`/Admin/teachers?schoolId=${admin._id}`)}>
           Teacher
         </Button>
-        <Button variant="contained" color="secondary" size="small">
+        <Button variant="contained" color="secondary" size="small" onClick={() => navigate(`/Admin/students?schoolId=${admin._id}`)}>   
           Student
         </Button>
-        <Button variant="contained" color="success" size="small">
+        <Button variant="contained" color="success" size="small" onClick={() => navigate(`/Admin/subjects?schoolId=${admin._id}`)}>
           Subject
+        </Button>
+        <Button variant="contained" color="warning" size="small" onClick={() => navigate(`/Admin/Adminregister/${admin._id}`)}>
+          Edit
         </Button>
       </Stack>
     ),
@@ -72,16 +95,22 @@ const SchoolList = () => {
         </NoDataContainer>
       ) : (
         <StyledPaper>
-          <FormControl fullWidth>
-            <Select value={selectedSchool} onChange={handleSchoolChange} displayEmpty>
-              <MenuItem value="">All Schools</MenuItem>
-              {uniqueSchools.map((school, index) => (
-                <MenuItem key={index} value={school}>
-                  {school}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          <DataListFilter
+            searchValue={search}
+            onSearchChange={(e) => setSearch(e.target.value)}
+            searchPlaceholder="Search by name, email, school..."
+            selectFilters={[{
+              label: 'School',
+              value: selectedSchool,
+              onChange: handleSchoolChange,
+              options: uniqueSchools.map((s) => ({ value: s, label: s })),
+            }]}
+          />
+          <ListViewToolbar
+            exportColumns={schoolExportColumns}
+            exportRows={schoolExportRows}
+            exportFilename="schools-list"
+          />
 
           <Box sx={{ mt: 3 }}>
             <Typography variant="h5" sx={{ mb: 2 }}>

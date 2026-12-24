@@ -18,6 +18,9 @@ const StudentAttendance = ({ situation }) => {
     const { response, error, statestatus } = useSelector((state) => state.student);
     const params = useParams();
 
+    // Ensure subjectsList is always an array
+    const safeSubjectsList = Array.isArray(subjectsList) ? subjectsList : [];
+
     const [studentID, setStudentID] = useState("");
     const [subjectName, setSubjectName] = useState("");
     const [chosenSubName, setChosenSubName] = useState("");
@@ -47,7 +50,7 @@ const StudentAttendance = ({ situation }) => {
     }, [dispatch, userDetails]);
 
     const changeHandler = (event) => {
-        const selectedSubject = subjectsList.find((subject) => subject.subName === event.target.value);
+        const selectedSubject = safeSubjectsList.find((subject) => subject?.subName === event.target.value);
         setSubjectName(selectedSubject?.subName || '');
         setChosenSubName(selectedSubject?._id || '');
     };
@@ -103,9 +106,9 @@ const StudentAttendance = ({ situation }) => {
                                 <FieldContainer>
                                     <CustomSelect fullWidth value={subjectName} onChange={changeHandler} required>
                                         <MenuItem value="">Select Subject</MenuItem>
-                                        {subjectsList.map((subject, index) => (
-                                            <MenuItem key={index} value={subject.subName}>
-                                                {subject.subName}
+                                        {safeSubjectsList.map((subject, index) => (
+                                            <MenuItem key={subject?._id || index} value={subject?.subName || ''}>
+                                                {subject?.subName || 'N/A'}
                                             </MenuItem>
                                         ))}
                                     </CustomSelect>
@@ -177,7 +180,7 @@ const FieldContainer = styled.div`
 const SubmitButton = styled(Button)`
     width: 100%;
     margin-top: 15px;
-    background: linear-gradient(135deg, #1976d2, #43a047);
+    background: #9B1B4B;
     color: white;
     font-weight: bold;
     transition: all 0.3s ease-in-out;
@@ -200,7 +203,7 @@ const CustomTextField = styled(TextField)`
         }
 
         &.Mui-focused {
-            border-color: #1976d2;
+            border-color: #9B1B4B;
             box-shadow: 0px 0px 10px rgba(25, 118, 210, 0.3);
         }
     }

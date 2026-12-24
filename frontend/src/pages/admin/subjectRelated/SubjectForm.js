@@ -199,7 +199,7 @@ const CustomTextField = styled(TextField)`
         }
 
         &.Mui-focused {
-            border-color: #1976d2;
+            border-color: #9B1B4B;
             box-shadow: 0px 0px 10px rgba(25, 118, 210, 0.3);
         }
     }
@@ -211,7 +211,7 @@ const ButtonContainer = styled(Box)`
 `;
 
 const AddButton = styled(Button)`
-    // background: linear-gradient(135deg, #1976d2, #43a047);
+    // background: #9B1B4B;
     color: white;
     transition: all 0.3s ease-in-out;
 
@@ -238,7 +238,7 @@ const SubmitButtonContainer = styled(Box)`
 `;
 
 const SubmitButton = styled(Button)`
-    background: linear-gradient(135deg, #673ab7, #512da8);
+    background: linear-gradient(135deg, #7A153C, #512da8);
     color: white !important;
     padding: 12px;
     font-weight: bold;

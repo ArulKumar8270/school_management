@@ -109,7 +109,7 @@ const StyledPaper = styled(Paper)`
 `;
 
 const AddClassButton = styled(Button)`
-    background: linear-gradient(135deg, #1976d2, #43a047);
+    background: #9B1B4B;
     color: white;
     font-weight: bold;
     transition: all 0.3s ease-in-out;

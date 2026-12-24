@@ -59,7 +59,7 @@ export const PurpleButton = styled(Button)({
 
 export const LightPurpleButton = styled(Button)({
   ...buttonStyles,
-  backgroundColor: '#7f56da',
+  backgroundColor: '#9B1B4B',
   color: '#fff',
   '&:hover': {
     backgroundColor: '#7a1ccb',

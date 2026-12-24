@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import { getAllComplains } from '../../../redux/complainRelated/complainHandle';
 import TableTemplate from '../../../components/TableTemplate';
+import ListViewToolbar from '../../../components/ListViewToolbar';
 import styled from 'styled-components';
 
 const SeeComplains = () => {
@@ -63,6 +64,11 @@ const SeeComplains = () => {
         </NoDataContainer>
       ) : (
         <StyledPaper>
+          <ListViewToolbar
+            exportColumns={complainColumns}
+            exportRows={complainRows}
+            exportFilename="complaints-list"
+          />
           {complainsList?.length > 0 ? (
             <TableTemplate buttonHaver={ComplainButtonHaver} columns={complainColumns} rows={complainRows} />
           ) : (

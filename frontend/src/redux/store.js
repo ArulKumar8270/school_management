@@ -6,6 +6,7 @@ import { sclassReducer } from './sclassRelated/sclassSlice';
 import { teacherReducer } from './teacherRelated/teacherSlice';
 import { complainReducer } from './complainRelated/complainSlice';
 import { getAPIReducer } from './getApiRelated/getApiSlice'
+import { examReducer } from './examRelated/examSlice';
 
 const store = configureStore({
     reducer: {
@@ -15,7 +16,8 @@ const store = configureStore({
         notice: noticeReducer,
         complain: complainReducer,
         sclass: sclassReducer,
-        getAPI: getAPIReducer
+        getAPI: getAPIReducer,
+        exam: examReducer, // Add the exam reducer
     },
 });
 

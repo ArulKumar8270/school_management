@@ -3,13 +3,8 @@ import {
     CssBaseline,
     Box,
     Toolbar,
-    List,
-    Typography,
     Divider,
-    IconButton,
 } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import StudentSideBar from './StudentSideBar';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import StudentHomePage from './StudentHomePage';
@@ -21,10 +16,13 @@ import NoticesComponets from './NoticesComponets'
 import FeesCollection from './FeesCollection'
 import FeesHistory from './FeesHistory'
 import Logout from '../Logout';
-import AccountMenu from '../../components/AccountMenu';
 import ViewGalleryImage from '../../components/ViewGalleryImage';
-import { AppBar, Drawer } from '../../components/styles';
+import SchoolModulePage from '../shared/SchoolModulePage';
+import ExamSchedulePage from '../shared/ExamSchedulePage';
+import NotificationsPage from '../shared/NotificationsPage';
+import { Drawer } from '../../components/styles';
 import styled from 'styled-components';
+import { InstikitAppBar, InstikitDrawerHeader, instikitDrawerSx } from '../../components/InstikitDashboardChrome';
 
 const StudentDashboard = () => {
     const [open, setOpen] = useState(true);
@@ -35,38 +33,11 @@ const StudentDashboard = () => {
     return (
         <DashboardContainer>
             <CssBaseline />
-            <StyledAppBar open={open} position="absolute">
-                <Toolbar>
-                    <IconButton
-                        edge="start"
-                        color="inherit"
-                        aria-label="open drawer"
-                        onClick={toggleDrawer}
-                        sx={{
-                            marginRight: '16px',
-                            ...(open && { display: 'none' }),
-                        }}
-                    >
-                        <MenuIcon />
-                    </IconButton>
-                    <Typography component="h1" variant="h6" color="inherit" noWrap sx={{ flexGrow: 1 }}>
-                        Student Dashboard
-                    </Typography>
-                    <AccountMenu />
-                </Toolbar>
-            </StyledAppBar>
-            <StyledDrawer variant="permanent" open={open}>
-                <Toolbar>
-                    <IconButton onClick={toggleDrawer}>
-                        <ChevronLeftIcon />
-                    </IconButton>
-                    Nick Name infotech
-                </Toolbar>
-                
+            <InstikitAppBar open={open} onToggle={toggleDrawer} />
+            <StyledDrawer variant="permanent" open={open} sx={instikitDrawerSx}>
+                <InstikitDrawerHeader open={open} onToggle={toggleDrawer} />
                 <Divider />
-                <List component="nav">
-                    <StudentSideBar />
-                </List>
+                <StudentSideBar />
             </StyledDrawer>
             <MainContent>
                 <Toolbar />
@@ -82,6 +53,21 @@ const StudentDashboard = () => {
                     <Route path="/Student/feesCollection" element={<FeesCollection />} />
                     <Route path="/Student/viewFeesDetails" element={<FeesHistory />} />
                     <Route path="/Student/ViewGallery" element={<ViewGalleryImage address = "galleries"/>} />
+                    <Route path="/Student/leaves" element={<SchoolModulePage moduleKey="leaves" />} />
+                    <Route path="/Student/serviceRequests" element={<SchoolModulePage moduleKey="serviceRequests" />} />
+                    <Route path="/Student/assignments" element={<SchoolModulePage moduleKey="assignments" />} />
+                    <Route path="/Student/diary" element={<SchoolModulePage moduleKey="diary" />} />
+                    <Route path="/Student/materials" element={<SchoolModulePage moduleKey="materials" />} />
+                    <Route path="/Student/timetable" element={<SchoolModulePage moduleKey="timetable" />} />
+                    <Route path="/Student/events" element={<SchoolModulePage moduleKey="events" />} />
+                    <Route path="/Student/tasks" element={<SchoolModulePage moduleKey="tasks" />} />
+                    <Route path="/Student/transport" element={<SchoolModulePage moduleKey="transport" />} />
+                    <Route path="/Student/chat" element={<SchoolModulePage moduleKey="chat" />} />
+                    <Route path="/Student/discussions" element={<SchoolModulePage moduleKey="discussions" />} />
+                    <Route path="/Student/mess" element={<SchoolModulePage moduleKey="mess" />} />
+                    <Route path="/Student/editRequests" element={<SchoolModulePage moduleKey="editRequests" />} />
+                    <Route path="/Student/exams" element={<ExamSchedulePage />} />
+                    <Route path="/Student/notifications" element={<NotificationsPage />} />
                     <Route path="/logout" element={<Logout />} />
                 </Routes>
             </MainContent>
@@ -97,28 +83,14 @@ const DashboardContainer = styled(Box)`
     height: 100vh;
 `;
 
-const StyledAppBar = styled(AppBar)`
-    background: linear-gradient(135deg, #1976d2, #43a047);
-    transition: all 0.3s ease-in-out;
-    box-shadow: 0px 6px 15px rgba(0, 0, 0, 0.1);
-`;
-
 const StyledDrawer = styled(Drawer)`
     transition: width 0.3s ease-in-out;
-    ${({ open }) => (!open ? `width: 70px;` : `width: 250px;`)}
+    ${({ open }) => (!open ? `width: 70px;` : `width: 280px;`)}
     overflow-x: hidden;
-
-    @media (max-width: 768px) {
-        display: ${({ open }) => (!open ? 'none' : 'block')};
-    }
 `;
 
 const MainContent = styled(Box)`
-    background: ${(theme) =>
-        theme.palette?.mode === 'light'
-            ? theme.palette?.grey[100]
-            : theme.palette?.grey[900]};
+    background: #F7F7F8;
     flex-grow: 1;
     padding: 20px;
-    transition: all 0.3s ease-in-out;
 `;

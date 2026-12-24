@@ -11,11 +11,13 @@ import {
     CircularProgress, FormControl, Card, CardContent, Button
 } from '@mui/material';
 import styled from 'styled-components';
+import { getAllExams } from '../../../redux/examRelated/examHandle'; // New import for exam actions
 
 const StudentExamMarks = ({ situation }) => {
     const dispatch = useDispatch();
-    const { userDetails, loading } = useSelector((state) => state.user);
+    const { userDetails, loading, currentUser } = useSelector((state) => state.user); // Added currentUser
     const { subjectsList } = useSelector((state) => state.sclass);
+    const { examsList, loading: examsLoading, error: examsError } = useSelector((state) => state.exam || { examsList: [], loading: false, error: null }); // New line for exams state
     const { response, error, statestatus } = useSelector((state) => state.student);
     const params = useParams();
 
@@ -23,6 +25,7 @@ const StudentExamMarks = ({ situation }) => {
     const [subjectName, setSubjectName] = useState("");
     const [chosenSubName, setChosenSubName] = useState("");
     const [marksObtained, setMarksObtained] = useState("");
+    const [selectedExam, setSelectedExam] = useState(''); // New state for selected exam
 
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
@@ -46,16 +49,27 @@ const StudentExamMarks = ({ situation }) => {
         }
     }, [dispatch, userDetails]);
 
+    useEffect(() => {
+        if (currentUser?._id) {
+            dispatch(getAllExams(currentUser?._id));
+        }
+    }, [currentUser?._id]);
+
     const changeHandler = (event) => {
         const selectedSubject = subjectsList.find((subject) => subject.subName === event.target.value);
         setSubjectName(selectedSubject?.subName || '');
         setChosenSubName(selectedSubject?._id || '');
     };
 
-    const fields = { subName: chosenSubName, marksObtained };
+    const fields = { subName: chosenSubName, marksObtained, exam: selectedExam }; // Updated fields object to include selectedExam
 
     const submitHandler = (event) => {
         event.preventDefault();
+        if (!selectedExam) { // Ensure an exam is selected
+            setMessage("Please select an exam.");
+            setShowPopup(true);
+            return;
+        }
         setLoader(true);
         dispatch(updateStudentFields(studentID, fields, "UpdateExamResult"));
     };
@@ -78,7 +92,7 @@ const StudentExamMarks = ({ situation }) => {
 
     return (
         <FormContainer>
-            {loading ? (
+            {loading ? ( // This loading is for userDetails
                 <LoadingContainer>
                     <CircularProgress size={50} />
                     <Typography variant="h6" sx={{ mt: 2, color: "#555" }}>
@@ -99,16 +113,64 @@ const StudentExamMarks = ({ situation }) => {
                                 <CustomTextField fullWidth label="👤 Student Name" variant="outlined" value={userDetails?.name} disabled />
                             </FieldContainer>
 
+                            {/* New Exam Selection Field */}
+                            <FieldContainer>
+                                <FormControl fullWidth margin="normal" required>
+                                    <InputLabel id="exam-select-label">Select Exam</InputLabel>
+                                    <CustomSelect
+                                        labelId="exam-select-label"
+                                        id="exam-select"
+                                        value={selectedExam}
+                                        label="Select Exam"
+                                        onChange={(e) => setSelectedExam(e.target.value)}
+                                        disabled={examsLoading}
+                                    >
+                                        {examsLoading ? (
+                                            <MenuItem disabled>Loading Exams...</MenuItem>
+                                        ) : examsError ? (
+                                            <MenuItem disabled>Error loading exams</MenuItem>
+                                        ) : examsList && examsList.length > 0 ? (
+                                            examsList.map((exam) => (
+                                                <MenuItem key={exam._id} value={exam._id}>
+                                                    {exam.examName} - {new Date(exam.date).toLocaleDateString()}
+                                                </MenuItem>
+                                            ))
+                                        ) : (
+                                            <MenuItem disabled>No Exams Available</MenuItem>
+                                        )}
+                                    </CustomSelect>
+                                </FormControl>
+                            </FieldContainer>
+
                             {situation === "Student" && (
                                 <FieldContainer>
-                                    <CustomSelect fullWidth value={subjectName} onChange={changeHandler} required>
-                                        <MenuItem value="">Select Subject</MenuItem>
-                                        {subjectsList.map((subject, index) => (
-                                            <MenuItem key={index} value={subject.subName}>
-                                                {subject.subName}
-                                            </MenuItem>
-                                        ))}
-                                    </CustomSelect>
+                                    <FormControl fullWidth margin="normal" required>
+                                        <InputLabel id="subject-select-label">Select Subject</InputLabel>
+                                        <CustomSelect
+                                            labelId="subject-select-label"
+                                            id="subject-select"
+                                            value={subjectName}
+                                            label="Select Subject"
+                                            onChange={changeHandler}
+                                            disabled={!selectedExam || subjectsList.length === 0} // Disable if no exam selected or no subjects
+                                        >
+                                            <MenuItem value="">Select Subject</MenuItem>
+                                            {subjectsList.length > 0 ? (
+                                                subjectsList?.map((subject) => (
+                                                    <MenuItem key={subject._id} value={subject.subName}>
+                                                        {subject.subName}
+                                                    </MenuItem>
+                                                ))
+                                            ) : (
+                                                <MenuItem disabled>No Subjects Available</MenuItem>
+                                            )}
+                                        </CustomSelect>
+                                    </FormControl>
+                                </FieldContainer>
+                            )}
+                            {situation === "Subject" && (
+                                <FieldContainer>
+                                    <CustomTextField fullWidth label="📚 Subject" variant="outlined" value={subjectsList.find(s => s._id === chosenSubName)?.subName || 'Loading Subject...'} disabled />
                                 </FieldContainer>
                             )}
 
@@ -170,7 +232,7 @@ const FieldContainer = styled.div`
 const SubmitButton = styled(Button)`
     width: 100%;
     margin-top: 15px;
-    background: linear-gradient(135deg, #1976d2, #43a047);
+    background: #9B1B4B;
     color: white;
     font-weight: bold;
     transition: all 0.3s ease-in-out;
@@ -193,7 +255,7 @@ const CustomTextField = styled(TextField)`
         }
 
         &.Mui-focused {
-            border-color: #1976d2;
+            border-color: #9B1B4B;
             box-shadow: 0px 0px 10px rgba(25, 118, 210, 0.3);
         }
     }

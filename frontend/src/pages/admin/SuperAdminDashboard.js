@@ -4,18 +4,15 @@ import {
     Box,
     Toolbar,
     List,
-    Typography,
     Divider,
-    IconButton,
 } from '@mui/material';
-import MenuIcon from '@mui/icons-material/Menu';
-import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AppBar, Drawer } from '../../components/styles';
+import { Drawer } from '../../components/styles';
 import Logout from '../Logout';
 import SideBar from './SideBar';
 import AdminProfile from './AdminProfile';
 import AdminHomePage from './AdminHomePage';
+import { InstikitAppBar, InstikitDrawerHeader, instikitDrawerSx } from '../../components/InstikitDashboardChrome';
 
 import AddStudent from './studentRelated/AddStudent';
 import SeeComplains from './studentRelated/SeeComplains';
@@ -32,6 +29,7 @@ import SubjectForm from './subjectRelated/SubjectForm';
 import ViewSubject from './subjectRelated/ViewSubject';
 
 import AddTeacher from './teacherRelated/AddTeacher';
+import AddClassToTeacher from './teacherRelated/AddClassToTeacher';
 import ChooseClass from './teacherRelated/ChooseClass';
 import ChooseSubject from './teacherRelated/ChooseSubject';
 import ShowTeachers from './teacherRelated/ShowTeachers';
@@ -40,7 +38,6 @@ import TeacherDetails from './teacherRelated/TeacherDetails';
 import AddClass from './classRelated/AddClass';
 import ClassDetails from './classRelated/ClassDetails';
 import ShowClasses from './classRelated/ShowClasses';
-import AccountMenu from '../../components/AccountMenu';
 
 import UploadGallery from '../../components/AddGallery';
 import ViewGalleryImage from '../../components/ViewGalleryImage'
@@ -58,39 +55,9 @@ const SuperAdminDashboard = () => {
         <>
             <Box sx={{ display: 'flex' }}>
                 <CssBaseline />
-                <AppBar open={open} position='absolute'>
-                    <Toolbar sx={{ pr: '24px' }}>
-                        <IconButton
-                            edge="start"
-                            color="inherit"
-                            aria-label="open drawer"
-                            onClick={toggleDrawer}
-                            sx={{
-                                marginRight: '36px',
-                                ...(open && { display: 'none' }),
-                            }}
-                        >
-                            <MenuIcon />
-                        </IconButton>
-                        <Typography
-                            component="h1"
-                            variant="h6"
-                            color="inherit"
-                            noWrap
-                            sx={{ flexGrow: 1 }}
-                        >
-                            Admin Dashboard
-                        </Typography>
-                        <AccountMenu />
-                    </Toolbar>
-                </AppBar>
-                <Drawer variant="permanent" open={open} sx={open ? styles.drawerStyled : styles.hideDrawer}>
-                    <Toolbar sx={styles.toolBarStyled}>
-                        <IconButton onClick={toggleDrawer}>
-                            <ChevronLeftIcon />
-                        </IconButton>
-                        Nickname Infotech
-                    </Toolbar>
+                <InstikitAppBar open={open} onToggle={toggleDrawer} />
+                <Drawer variant="permanent" open={open} sx={{ ...(open ? styles.drawerStyled : styles.hideDrawer), ...instikitDrawerSx }}>
+                    <InstikitDrawerHeader open={open} onToggle={toggleDrawer} />
                     <Divider />
                     <List component="nav">
                         <SideBar />
@@ -101,7 +68,7 @@ const SuperAdminDashboard = () => {
                     <Routes>
                         <Route path="/" element={<AdminHomePage role="superadmin"/>} />
                         <Route path='*' element={<Navigate to="/" />} />
-                        <Route path="/Admin/Adminregister" element={<Adminregister />} />
+                        <Route path="/Admin/Adminregister/:id?" element={<Adminregister />} />
                         <Route path="/Admin/SchoolList" element={<SchoolList />} />
                         <Route path="/Admin/profile" element={<AdminProfile />} />
                         <Route path="/Admin/complains" element={<SeeComplains />} />
@@ -145,6 +112,7 @@ const SuperAdminDashboard = () => {
                         <Route path="/Admin/teachers/choosesubject/:id" element={<ChooseSubject situation="Norm" />} />
                         <Route path="/Admin/teachers/choosesubject/:classID/:teacherID" element={<ChooseSubject situation="Teacher" />} />
                         <Route path="/Admin/teachers/addteacher/:id" element={<AddTeacher />} />
+                        <Route path="/Admin/teachers/addclass/:teacherId" element={<AddClassToTeacher />} />
 
                         <Route path="/logout" element={<Logout />} />
                     </Routes>

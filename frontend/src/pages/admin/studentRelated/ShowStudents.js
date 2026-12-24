@@ -6,6 +6,8 @@ import {
     Paper, Box, IconButton, CircularProgress, Typography, ButtonGroup, Button, ClickAwayListener,
     Grow, Popper, MenuItem, MenuList
 } from '@mui/material';
+import DataListFilter from '../../../components/DataListFilter';
+import ListViewToolbar from '../../../components/ListViewToolbar';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import { BlackButton, BlueButton, GreenButton } from '../../../components/buttonStyles';
 import TableTemplate from '../../../components/TableTemplate';
@@ -19,12 +21,14 @@ import styled from 'styled-components';
 const ShowStudents = () => {
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const urlParams = new URLSearchParams(window.location.search);
+    const schoolId = urlParams.get('schoolId');
     const { studentsList, loading, error, response } = useSelector((state) => state.student);
     const { currentUser } = useSelector(state => state.user);
 
     useEffect(() => {
-        dispatch(getAllStudents(currentUser._id));
-    }, [currentUser._id, dispatch]);
+        dispatch(getAllStudents(schoolId || currentUser._id));
+    }, [currentUser._id, dispatch, schoolId]);
 
     if (error) {
         console.error(error);
@@ -32,6 +36,8 @@ const ShowStudents = () => {
 
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
+    const [search, setSearch] = useState("");
+    const [filterClass, setFilterClass] = useState("");
 
     const deleteHandler = (deleteID, address) => {
         setMessage("🚫 Sorry, the delete function has been disabled for now.");
@@ -55,6 +61,15 @@ const ShowStudents = () => {
             id: student._id,
         }))
         : [];
+
+    const uniqueClasses = [...new Set(studentRows.map((r) => r.sclassName).filter(Boolean))];
+    const filteredStudentRows = studentRows.filter((row) => {
+        const matchSearch = !search || [row.name, row.rollNum, row.sclassName].some(
+            (v) => String(v ?? '').toLowerCase().includes(search.toLowerCase())
+        );
+        const matchClass = !filterClass || row.sclassName === filterClass;
+        return matchSearch && matchClass;
+    });
 
     const StudentButtonHaver = ({ row }) => {
         const options = ['Take Attendance', 'Provide Marks'];
@@ -157,8 +172,24 @@ const ShowStudents = () => {
                                 ➕ Add Students
                             </GreenButton>
                         </Box>
+                        <DataListFilter
+                            searchValue={search}
+                            onSearchChange={(e) => setSearch(e.target.value)}
+                            searchPlaceholder="Search by name, roll no, class..."
+                            selectFilters={[{
+                                label: 'Class',
+                                value: filterClass,
+                                onChange: (e) => setFilterClass(e.target.value),
+                                options: uniqueClasses.map((c) => ({ value: c, label: c })),
+                            }]}
+                        />
+                        <ListViewToolbar
+                            exportColumns={studentColumns}
+                            exportRows={filteredStudentRows}
+                            exportFilename="students-list"
+                        />
                         {Array.isArray(studentsList) && studentsList.length > 0 && (
-                            <TableTemplate buttonHaver={StudentButtonHaver} columns={studentColumns} rows={studentRows} />
+                            <TableTemplate buttonHaver={StudentButtonHaver} columns={studentColumns} rows={filteredStudentRows} />
                         )}
                         <SpeedDialTemplate actions={actions} />
                     </StyledPaper>

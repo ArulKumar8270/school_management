@@ -1,35 +1,84 @@
-import React from 'react';
+import React, { useState } from 'react';
 import styled from 'styled-components';
-import { Card, CardContent, Typography, Avatar, Box, Paper } from '@mui/material';
+import { Typography, Avatar, Box, Paper, Table, TableBody, TableContainer, TableHead, ToggleButtonGroup, ToggleButton } from '@mui/material';
+import ViewListIcon from '@mui/icons-material/ViewList';
+import DashboardIcon from '@mui/icons-material/Dashboard';
 import { useSelector } from 'react-redux';
+import { StyledTableCell, StyledTableRow } from '../../components/styles';
 
 const TeacherProfile = () => {
   const { currentUser, response, error } = useSelector((state) => state.user);
+  const [viewMode, setViewMode] = useState('summary');
 
   if (response) console.log(response);
   if (error) console.log(error);
 
-  const teachSclass = currentUser.teachSclass;
-  const teachSubject = currentUser.teachSubject;
-  const teachSchool = currentUser.school;
+  const primaryClass = currentUser?.teachSclass;
+  const extraClasses = Array.isArray(currentUser?.teachSclasses) ? currentUser.teachSclasses : [];
+  const allClasses = primaryClass ? [primaryClass, ...extraClasses.filter((c) => c && (c._id || c) !== (primaryClass._id || primaryClass))] : extraClasses;
+  const classesDisplay = allClasses.length
+    ? allClasses.map((c) => (c && (typeof c === 'object' && c.sclassName ? c.sclassName : c))).filter(Boolean).join(', ')
+    : '—';
+
+  const teachSubject = currentUser?.teachSubject;
+  const teachSchool = currentUser?.school;
+
+  const detailsRows = [
+    { label: 'Name', value: currentUser?.name ?? '—' },
+    { label: 'Email', value: currentUser?.email ?? '—' },
+    { label: 'Classes', value: classesDisplay },
+    { label: 'Subject', value: teachSubject?.subName ?? '—' },
+    { label: 'Subject sessions', value: teachSubject?.sessions != null ? String(teachSubject.sessions) : '—' },
+    { label: 'School', value: teachSchool?.schoolName ?? '—' },
+  ];
 
   return (
     <ProfileContainer>
       <ProfileCard elevation={3}>
         <AvatarWrapper>
           <StyledAvatar alt="Teacher Avatar">
-            {String(currentUser.name).charAt(0)}
+            {String(currentUser?.name || 'T').charAt(0)}
           </StyledAvatar>
         </AvatarWrapper>
-        <Typography variant="h5" align="center" sx={{ fontWeight: 'bold', mt: 2 }}>
-          {currentUser.name}
-        </Typography>
-        <ProfileDetails>
-          <ProfileText><strong>Email:</strong> {currentUser.email}</ProfileText>
-          <ProfileText><strong>Class:</strong> {teachSclass.sclassName}</ProfileText>
-          <ProfileText><strong>Subject:</strong> {teachSubject.subName}</ProfileText>
-          <ProfileText><strong>School:</strong> {teachSchool.schoolName}</ProfileText>
-        </ProfileDetails>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+          <Typography variant="h5" align="center" sx={{ fontWeight: 'bold', mt: 2, flex: 1 }}>
+            {currentUser?.name}
+          </Typography>
+          <ToggleButtonGroup value={viewMode} exclusive onChange={(e, v) => v != null && setViewMode(v)} size="small">
+            <ToggleButton value="summary"><DashboardIcon sx={{ mr: 0.5 }} /> Summary</ToggleButton>
+            <ToggleButton value="list"><ViewListIcon sx={{ mr: 0.5 }} /> List view</ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
+        {viewMode === 'list' ? (
+          <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 1 }}>
+            <Table size="small">
+              <TableHead>
+                <StyledTableRow>
+                  <StyledTableCell sx={{ fontWeight: 700, width: '38%' }}>Detail</StyledTableCell>
+                  <StyledTableCell sx={{ fontWeight: 700 }}>Value</StyledTableCell>
+                </StyledTableRow>
+              </TableHead>
+              <TableBody>
+                {detailsRows.map((row, idx) => (
+                  <StyledTableRow key={idx} hover>
+                    <StyledTableCell>{row.label}</StyledTableCell>
+                    <StyledTableCell>{row.value}</StyledTableCell>
+                  </StyledTableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        ) : (
+          <ProfileDetails>
+            <ProfileText><strong>Email:</strong> {currentUser?.email ?? '—'}</ProfileText>
+            <ProfileText><strong>Classes:</strong> {classesDisplay}</ProfileText>
+            <ProfileText><strong>Subject:</strong> {teachSubject?.subName ?? '—'}</ProfileText>
+            {teachSubject?.sessions != null && (
+              <ProfileText><strong>Sessions:</strong> {teachSubject.sessions}</ProfileText>
+            )}
+            <ProfileText><strong>School:</strong> {teachSchool?.schoolName ?? '—'}</ProfileText>
+          </ProfileDetails>
+        )}
       </ProfileCard>
     </ProfileContainer>
   );
@@ -74,7 +123,7 @@ const StyledAvatar = styled(Avatar)`
   height: 120px;
   font-size: 40px;
   font-weight: bold;
-  background: linear-gradient(135deg, #1976d2, #43a047);
+  background: #9B1B4B;
   color: white;
   box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.2);
   transition: all 0.3s ease-in-out;

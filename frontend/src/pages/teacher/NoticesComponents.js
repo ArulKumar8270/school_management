@@ -79,7 +79,7 @@ const StatTitle = styled(Typography).attrs({ variant: "h6" })`
 
 const StatData = styled(CountUp)`
     font-size: 1.5rem;
-    color: #1976d2;
+    color: #9B1B4B;
     font-weight: bold;
 `;
 

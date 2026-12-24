@@ -105,7 +105,7 @@ const LogoutButton = styled(ButtonBase)`
 `;
 
 const CancelButton = styled(ButtonBase)`
-    background: linear-gradient(135deg, #1976d2, #1565c0);
+    background: #9B1B4B;
     color: white;
 
     &:hover {

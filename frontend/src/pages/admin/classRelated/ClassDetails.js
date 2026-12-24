@@ -26,6 +26,10 @@ const ClassDetails = () => {
     const { subjectsList, sclassStudents, sclassDetails, loading, response, getresponse } = useSelector((state) => state.sclass);
 
     const classID = params.id;
+    
+    // Ensure subjectsList is always an array
+    const safeSubjectsList = Array.isArray(subjectsList) ? subjectsList : [];
+    const safeSclassStudents = Array.isArray(sclassStudents) ? sclassStudents : [];
 
     useEffect(() => {
         dispatch(getClassDetails(classID, "Sclass"));
@@ -74,8 +78,8 @@ const ClassDetails = () => {
                                         </Typography>
                                         <Divider sx={{ my: 2 }} />
                                         <Typography variant="h5">Class: <b>{sclassDetails?.sclassName}</b></Typography>
-                                        <Typography variant="h6">📘 Subjects: {subjectsList.length}</Typography>
-                                        <Typography variant="h6">🎓 Students: {sclassStudents.length}</Typography>
+                                        <Typography variant="h6">📘 Subjects: {safeSubjectsList.length}</Typography>
+                                        <Typography variant="h6">🎓 Students: {safeSclassStudents.length}</Typography>
                                         <Box sx={{ mt: 3, display: "flex", gap: 2 }}>
                                             {getresponse && (
                                                 <GreenButton variant="contained" onClick={() => navigate(`/Admin/class/addstudents/${classID}`)}>
@@ -94,7 +98,7 @@ const ClassDetails = () => {
                                 <TabPanel value="2">
                                     <SectionTitle>📚 Subjects</SectionTitle>
                                     <TableTemplate columns={[{ id: 'name', label: 'Subject Name' }, { id: 'code', label: 'Code' }]} 
-                                        rows={subjectsList.map(sub => ({ name: sub.subName, code: sub.subCode, id: sub._id }))}
+                                        rows={safeSubjectsList.map(sub => ({ name: sub.subName, code: sub.subCode, id: sub._id }))}
                                         buttonHaver={({ row }) => (
                                             <>
                                                 <IconButton onClick={() => deleteHandler(row.id, "Subject")} color="error">
@@ -113,7 +117,7 @@ const ClassDetails = () => {
                                 <TabPanel value="3">
                                     <SectionTitle>👩‍🎓 Students</SectionTitle>
                                     <TableTemplate columns={[{ id: 'name', label: 'Name' }, { id: 'rollNum', label: 'Roll No' }]} 
-                                        rows={sclassStudents.map(student => ({ name: student.name, rollNum: student.rollNum, id: student._id }))}
+                                        rows={safeSclassStudents.map(student => ({ name: student.name, rollNum: student.rollNum, id: student._id }))}
                                         buttonHaver={({ row }) => (
                                             <>
                                                 <IconButton onClick={() => deleteHandler(row.id, "Student")} color="error">

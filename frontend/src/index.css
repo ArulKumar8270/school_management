@@ -13,11 +13,16 @@ a {
 }
 
 :root {
-  --color-bg: #1f1f38;
-  --color-bg-variant: #2c2c6c;
-  --color-primary: #4db5ff;
-  --color-primary-variant: rgba(77, 181, 255, 0.4);
+  --color-bg: #ffffff;
+  --color-bg-variant: #f7f7f8;
+  --color-primary: #9B1B4B;
+  --color-primary-variant: rgba(155, 27, 75, 0.12);
   --color-light: rgba(255, 255, 255, 0.6);
+}
+
+body {
+  background: #f7f7f8;
+  color: #1a1a1a;
 }
 
 /* FORM */

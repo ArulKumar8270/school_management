@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import * as React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { getClassStudents } from "../../redux/sclassRelated/sclassHandle";
 import {
     Paper, Box, Typography, ButtonGroup, Button, Popper, Grow,
@@ -14,15 +14,23 @@ import styled from 'styled-components';
 
 const TeacherClassDetails = () => {
     const navigate = useNavigate();
+    const { classId: paramClassId } = useParams();
     const dispatch = useDispatch();
     const { sclassStudents, loading, error, getresponse } = useSelector((state) => state.sclass);
     const { currentUser } = useSelector((state) => state.user);
 
-    const classID = currentUser.teachSclass?._id;
+    const primaryClass = currentUser?.teachSclass;
+    const extraClasses = Array.isArray(currentUser?.teachSclasses) ? currentUser.teachSclasses : [];
+    const allClassRefs = primaryClass ? [primaryClass, ...extraClasses] : extraClasses;
+    const getClassId = (c) => (c && (c._id || c));
+    const classID = paramClassId || getClassId(primaryClass) || getClassId(extraClasses[0]);
     const subjectID = currentUser.teachSubject?._id;
 
+    const currentClassName = allClassRefs.find((c) => getClassId(c) === classID);
+    const displayClassName = currentClassName && (typeof currentClassName === 'object' && currentClassName.sclassName ? currentClassName.sclassName : String(currentClassName)) || 'Class';
+
     useEffect(() => {
-        dispatch(getClassStudents(classID));
+        if (classID) dispatch(getClassStudents(classID));
     }, [dispatch, classID]);
 
     if (error) {
@@ -117,7 +125,7 @@ const TeacherClassDetails = () => {
             ) : (
                 <StyledPaper>
                     <Typography variant="h5" align="center" gutterBottom className="gradient-text">
-                        📚 Class Details
+                        📚 Class Details {displayClassName && `— ${displayClassName}`}
                     </Typography>
                     {getresponse ? (
                         <Typography variant="h6" align="center" color="textSecondary">

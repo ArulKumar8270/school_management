@@ -1,112 +1,109 @@
-import * as React from 'react';
-import { Divider, ListItemButton, ListItemIcon, ListItemText, ListSubheader } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import styled from 'styled-components';
-
 import HomeIcon from '@mui/icons-material/Home';
 import ExitToAppIcon from "@mui/icons-material/ExitToApp";
 import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined";
-import AnnouncementOutlinedIcon from '@mui/icons-material/AnnouncementOutlined';
 import ClassOutlinedIcon from '@mui/icons-material/ClassOutlined';
-import CircleNotificationsIcon from '@mui/icons-material/CircleNotifications';
 import CollectionsIcon from '@mui/icons-material/Collections';
+import EventNoteIcon from '@mui/icons-material/EventNote';
+import AssignmentIcon from '@mui/icons-material/Assignment';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
+import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import ChatIcon from '@mui/icons-material/Chat';
+import GroupsIcon from '@mui/icons-material/Groups';
+import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
+import InstikitSidebar from '../../components/InstikitSidebar';
 
 const TeacherSideBar = () => {
     const { currentUser } = useSelector((state) => state.user);
-    const sclassName = currentUser.teachSclass;
-    const location = useLocation();
+
+    const primaryClass = currentUser?.teachSclass;
+    const extraClasses = Array.isArray(currentUser?.teachSclasses) ? currentUser.teachSclasses : [];
+    const allClasses = primaryClass
+        ? [primaryClass, ...extraClasses.filter((c) => c && (c._id || c) !== (primaryClass._id || primaryClass))]
+        : extraClasses;
+    const getClassId = (c) => (c && (c._id || c));
+    const getClassName = (c) => (c && (typeof c === 'object' && c.sclassName ? c.sclassName : String(c))) || 'Class';
+
+    const classItems = allClasses.length > 0
+        ? allClasses.map((cls) => {
+            const classId = getClassId(cls);
+            const name = getClassName(cls);
+            const to = classId ? `/Teacher/class/${classId}` : '/Teacher/class';
+            return { to, text: `Class ${name}`, match: [to] };
+        })
+        : [{ to: "/Teacher/class", text: "Class", match: ["/Teacher/class"] }];
 
     return (
-        <SidebarContainer>
-            <SidebarItem component={Link} to="/">
-                <StyledListItemIcon active={location.pathname === "/" || location.pathname === "/Teacher/dashboard"}>
-                    <HomeIcon />
-                </StyledListItemIcon>
-                <ListItemText primary="Home" />
-            </SidebarItem>
-
-            <SidebarItem component={Link} to="/Teacher/class">
-                <StyledListItemIcon active={location.pathname.startsWith("/Teacher/class")}>
-                    <ClassOutlinedIcon />
-                </StyledListItemIcon>
-                <ListItemText primary={`Class ${sclassName.sclassName}`} />
-            </SidebarItem>
-
-            {/* <SidebarItem component={Link} to="/Teacher/complain">
-                <StyledListItemIcon active={location.pathname.startsWith("/Teacher/complain")}>
-                    <AnnouncementOutlinedIcon />
-                </StyledListItemIcon>
-                <ListItemText primary="Complain" />
-            </SidebarItem> */}
-            <SidebarItem component={Link} to="/Teacher/notices">
-                <StyledListItemIcon active={location.pathname.startsWith("/Teacher/notices")}>
-                    <CircleNotificationsIcon />
-                </StyledListItemIcon>
-                <ListItemText primary="Notices" />
-            </SidebarItem>
-            <DividerStyled />
-
-            <ListSubheaderStyled>User</ListSubheaderStyled>
-
-            <SidebarItem component={Link} to="/Teacher/profile">
-                <StyledListItemIcon active={location.pathname.startsWith("/Teacher/profile")}>
-                    <AccountCircleOutlinedIcon />
-                </StyledListItemIcon>
-                <ListItemText primary="Profile" />
-            </SidebarItem>
-            
-            <SidebarItem component={Link} to="/Teacher/ViewGallery">
-                <StyledListItemIcon active={location.pathname.startsWith("/Teacher/ViewGallery")}>
-                <CollectionsIcon />
-                </StyledListItemIcon>
-                <ListItemText primary="View Gallery" />
-            </SidebarItem>
-
-            <SidebarItem component={Link} to="/logout">
-                <StyledListItemIcon active={location.pathname.startsWith("/logout")}>
-                    <ExitToAppIcon />
-                </StyledListItemIcon>
-                <ListItemText primary="Logout" />
-            </SidebarItem>
-        </SidebarContainer>
+        <InstikitSidebar
+            quickItems={[
+                { to: "/", icon: <HomeIcon />, text: "Home", match: ["/", "/Teacher/dashboard"] },
+                { to: "/Teacher/leaves", text: "Leave Request", match: ["/Teacher/leaves"] },
+            ]}
+            groups={[
+                {
+                    title: "Student",
+                    icon: <ClassOutlinedIcon />,
+                    items: classItems,
+                },
+                {
+                    title: "Employee",
+                    icon: <GroupsIcon />,
+                    items: [
+                        { to: "/Teacher/timesheet", text: "Timesheet", match: ["/Teacher/timesheet"] },
+                    ],
+                },
+                {
+                    title: "Exam",
+                    icon: <AssignmentIcon />,
+                    items: [{ to: "/Teacher/exams", text: "Exam Schedule", match: ["/Teacher/exams"] }],
+                },
+                {
+                    title: "Resource",
+                    icon: <MenuBookIcon />,
+                    items: [
+                        { to: "/Teacher/assignments", text: "Assignment", match: ["/Teacher/assignments"] },
+                        { to: "/Teacher/diary", text: "Student Diary", match: ["/Teacher/diary"] },
+                        { to: "/Teacher/materials", text: "Learning Material", match: ["/Teacher/materials"] },
+                        { to: "/Teacher/lessonPlans", text: "Lesson Plan", match: ["/Teacher/lessonPlans"] },
+                        { to: "/Teacher/timetable", text: "Timetable", match: ["/Teacher/timetable"] },
+                    ],
+                },
+                {
+                    title: "Transport",
+                    icon: <DirectionsBusIcon />,
+                    items: [{ to: "/Teacher/transportAttendance", text: "Transport Attendance", match: ["/Teacher/transportAttendance"] }],
+                },
+                {
+                    title: "Communication",
+                    icon: <ChatIcon />,
+                    items: [
+                        { to: "/Teacher/notices", text: "Notices", match: ["/Teacher/notices"] },
+                        { to: "/Teacher/notifications", text: "Notifications", match: ["/Teacher/notifications"] },
+                        { to: "/Teacher/chat", text: "Chat", match: ["/Teacher/chat"] },
+                        { to: "/Teacher/discussions", text: "Discussion", match: ["/Teacher/discussions"] },
+                    ],
+                },
+                {
+                    title: "Calendar",
+                    icon: <EventNoteIcon />,
+                    items: [
+                        { to: "/Teacher/events", text: "Calendar", match: ["/Teacher/events"] },
+                        { to: "/Teacher/tasks", text: "Tasks", match: ["/Teacher/tasks"] },
+                        { to: "/Teacher/mess", text: "Mess", match: ["/Teacher/mess"] },
+                    ],
+                },
+                {
+                    title: "Gallery",
+                    icon: <CollectionsIcon />,
+                    items: [{ to: "/Teacher/ViewGallery", text: "Gallery", match: ["/Teacher/ViewGallery"] }],
+                },
+            ]}
+            userItems={[
+                { to: "/Teacher/profile", icon: <AccountCircleOutlinedIcon />, text: "Profile", match: ["/Teacher/profile"] },
+                { to: "/logout", icon: <ExitToAppIcon />, text: "Logout", match: ["/logout"] },
+            ]}
+        />
     );
 };
 
 export default TeacherSideBar;
-
-// 🎨 Styled Components for Modern UI
-const SidebarContainer = styled.div`
-    width: 100%;
-    background: ${(props) => props.theme.palette?.background.default};
-    display: flex;
-    flex-direction: column;
-    padding: 10px;
-`;
-
-const SidebarItem = styled(ListItemButton)`
-    border-radius: 8px;
-    margin: 5px 0;
-    padding: 12px;
-    transition: all 0.3s ease-in-out;
-    
-    &:hover {
-        background: rgba(25, 118, 210, 0.1);
-        transform: scale(1.02);
-    }
-`;
-
-const StyledListItemIcon = styled(ListItemIcon)`
-    color: ${(props) => (props.active ? "#1976d2" : "inherit")};
-    transition: color 0.3s ease-in-out;
-`;
-
-const DividerStyled = styled(Divider)`
-    margin: 10px 0;
-`;
-
-const ListSubheaderStyled = styled(ListSubheader)`
-    font-weight: bold;
-    font-size: 14px;
-    color: #1976d2;
-`;

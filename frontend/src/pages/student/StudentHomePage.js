@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Container, Grid, Paper, Typography } from '@mui/material';
+import { Box, Container, Grid, Paper, Typography } from '@mui/material';
 import { useDispatch, useSelector } from 'react-redux';
 import { calculateOverallAttendancePercentage } from '../../components/attendanceCalculator';
 import CustomPieChart from '../../components/CustomPieChart';
@@ -10,6 +10,9 @@ import CountUp from 'react-countup';
 import SubjectIcon from "../../assets/subjects.svg";
 import AssignmentIcon from "../../assets/assignment.svg";
 import { getSubjectList } from '../../redux/sclassRelated/sclassHandle';
+import DashboardSummary from '../shared/DashboardSummary';
+import FeatureCatalog from '../../components/FeatureCatalog';
+import { STUDENT_FEATURE_GROUPS } from '../../config/featureCatalog';
 
 const StudentHomePage = () => {
     const dispatch = useDispatch();
@@ -43,6 +46,14 @@ const StudentHomePage = () => {
 
     return (
         <StyledContainer maxWidth="lg">
+            <DashboardSummary />
+            <Box sx={{ mb: 3 }}>
+                <FeatureCatalog
+                    groups={STUDENT_FEATURE_GROUPS}
+                    title="All Features"
+                    subtitle="Open any student function from this list."
+                />
+            </Box>
             <Grid container spacing={3}>
                 {/* Total Subjects */}
                 <Grid item xs={12} md={4} lg={3}>
@@ -105,9 +116,8 @@ export default StudentHomePage;
 // 🎨 Styled Components for Modern UI
 const StyledContainer = styled(Container)`
     min-height: 90vh;
-    padding: 40px;
-    background: linear-gradient(135deg, rgba(227, 242, 253, 0.8), rgba(241, 248, 233, 0.8));
-    backdrop-filter: blur(10px);
+    padding: 16px;
+    background: #F7F7F8;
 `;
 
 const InfoCard = styled(Paper)`
@@ -117,16 +127,10 @@ const InfoCard = styled(Paper)`
     justify-content: space-between;
     align-items: center;
     text-align: center;
-    border-radius: 15px;
-    box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.1);
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(12px);
-    transition: all 0.3s ease-in-out;
-
-    &:hover {
-        transform: scale(1.03);
-        box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.15);
-    }
+    border-radius: 16px;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.06);
+    background: #9B1B4B !important;
+    color: #fff;
 `;
 
 const IconContainer = styled.div`
@@ -140,11 +144,12 @@ const Title = styled(Typography).attrs({
 })`
     font-weight: bold;
     margin-bottom: 8px;
+    color: #fff;
 `;
 
 const CountUpValue = styled(CountUp)`
     font-size: calc(1.3rem + .6vw);
-    color: green;
+    color: #fff;
     font-weight: bold;
 `;
 
@@ -158,26 +163,12 @@ const ChartContainer = styled(Paper)`
     text-align: center;
     border-radius: 15px;
     box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.1);
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(12px);
-    transition: all 0.3s ease-in-out;
-
-    &:hover {
-        transform: scale(1.03);
-        box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.15);
-    }
+    background: #fff;
 `;
 
 const StyledPaper = styled(Paper)`
     padding: 20px;
-    border-radius: 15px;
-    box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.1);
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(12px);
-    transition: all 0.3s ease-in-out;
-
-    &:hover {
-        transform: scale(1.03);
-        box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.15);
-    }
+    border-radius: 16px;
+    box-shadow: 0px 6px 18px rgba(0, 0, 0, 0.06);
+    background: #fff;
 `;

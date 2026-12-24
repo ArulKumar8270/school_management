@@ -66,7 +66,22 @@ export const getUserDetails = (id, address) => async (dispatch) => {
     } catch (error) {
         dispatch(getError(error));
     }
-}
+};
+
+// Fetch fees by school (admin) id - backend route GET /fees/:id
+export const getFeesBySchool = (schoolId) => async (dispatch) => {
+    dispatch(getRequest());
+    try {
+        const result = await axios.get(`${process.env.REACT_APP_BASE_URL}/fees/${schoolId}`);
+        if (result.data?.message) {
+            dispatch(doneSuccess([]));
+        } else {
+            dispatch(doneSuccess(Array.isArray(result.data) ? result.data : []));
+        }
+    } catch (error) {
+        dispatch(getError(error));
+    }
+};
 
 export const deleteUser = (id, address) => async (dispatch) => {
     dispatch(getRequest());

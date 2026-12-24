@@ -4,7 +4,8 @@ import {
     getSuccess,
     getFailed,
     getError,
-    stuffDone
+    stuffDone,
+    getAttendanceSuccess,
 } from './studentSlice';
 
 export const getAllStudents = (id) => async (dispatch) => {
@@ -16,6 +17,20 @@ export const getAllStudents = (id) => async (dispatch) => {
             dispatch(getFailed(result.data.message));
         } else {
             dispatch(getSuccess(result.data));
+        }
+    } catch (error) {
+        dispatch(getError(error));
+    }
+}
+export const getAllStudentsattendanceByDate = (date, id) => async (dispatch) => {
+    dispatch(getRequest());
+
+    try {
+        const result = await axios.get(`${process.env.REACT_APP_BASE_URL}/getAllStudentsAttendanceBySubject/${date}/${id}`);
+        if (result.data.message) {
+            dispatch(getAttendanceSuccess(result.data.message));
+        } else {
+            dispatch(getAttendanceSuccess(result.data));
         }
     } catch (error) {
         dispatch(getError(error));

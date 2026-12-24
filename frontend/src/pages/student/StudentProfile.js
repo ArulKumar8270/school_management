@@ -89,7 +89,7 @@ const StyledAvatar = styled(Avatar)`
   height: 120px;
   font-size: 40px;
   font-weight: bold;
-  background: linear-gradient(135deg, #1976d2, #43a047);
+  background: #9B1B4B;
   color: white;
   box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.2);
   transition: all 0.3s ease-in-out;

@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-    Button, Grid, Box, Typography, Paper, TextField, CssBaseline,
-    IconButton, InputAdornment, CircularProgress, Backdrop
+    Button, Box, Typography, TextField, CssBaseline,
+    IconButton, InputAdornment, CircularProgress, Checkbox, FormControlLabel
 } from '@mui/material';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
-import bgpic from "../assets/designlogin.jpg";
-import styled from 'styled-components';
+import { Visibility, VisibilityOff, EmailOutlined, LockOutlined, PersonOutline, BadgeOutlined } from '@mui/icons-material';
 import { loginUser } from '../redux/userRelated/userHandle';
 import Popup from '../components/Popup';
+import { INSTIKIT } from '../theme/instikit';
 
 const LoginPage = ({ role }) => {
     const dispatch = useDispatch();
@@ -21,6 +20,7 @@ const LoginPage = ({ role }) => {
     const [loader, setLoader] = useState(false);
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
+    const [remember, setRemember] = useState(true);
 
     const [emailError, setEmailError] = useState(false);
     const [passwordError, setPasswordError] = useState(false);
@@ -69,8 +69,16 @@ const LoginPage = ({ role }) => {
         const loginCredentials = {
             Admin: { email: "yogendra@12", password },
             Student: { rollNum: "1", studentName: "Dipesh Awasthi", password },
-            Teacher: { email: "tony@12", password }
+            Teacher: { email: "tony@12", password },
+            Parent: { email: "parent@school.com", password },
         };
+
+        if (!loginCredentials[role]) {
+            setGuestLoader(false);
+            setMessage("Guest login is not available for this role.");
+            setShowPopup(true);
+            return;
+        }
 
         dispatch(loginUser(loginCredentials[role], role));
     };
@@ -82,6 +90,7 @@ const LoginPage = ({ role }) => {
             setMessage(response);
             setShowPopup(true);
             setLoader(false);
+            setGuestLoader(false);
         } else if (status === 'error') {
             setMessage("Network Error");
             setShowPopup(true);
@@ -91,154 +100,172 @@ const LoginPage = ({ role }) => {
     }, [status, currentRole, navigate, error, response, currentUser]);
 
     return (
-        <LoginContainer>
+        <Box sx={{ minHeight: '100vh', bgcolor: '#fff', display: 'flex', justifyContent: 'center' }}>
             <CssBaseline />
-            <Overlay />
-            <LoginFormContainer>
-                <LoginCard elevation={6}>
-                    <Typography variant="h4" sx={{ mb: 3, color: "#2c2143", fontWeight: 'bold' }}>
-                        {role} Login
-                    </Typography>
-                    <Typography variant="body1" sx={{ textAlign: 'center', color: "#666", mb: 4 }}>
-                        Welcome back! Please enter your details.
-                    </Typography>
-                    <form onSubmit={handleSubmit}>
-                        <FormFieldContainer>
-                            {role === "Student" ? (
-                                <>
-                                    <CustomTextField
-                                        required
-                                        fullWidth
-                                        id="rollNumber"
-                                        label="Enter your Roll Number"
-                                        name="rollNumber"
-                                        type="number"
-                                        autoFocus
-                                        error={rollNumberError}
-                                        helperText={rollNumberError && 'Roll Number is required'}
-                                    />
-                                    <CustomTextField
-                                        required
-                                        fullWidth
-                                        id="studentName"
-                                        label="Enter your Name"
-                                        name="studentName"
-                                        error={studentNameError}
-                                        helperText={studentNameError && 'Name is required'}
-                                    />
-                                </>
-                            ) : (
-                                <CustomTextField
-                                    required
-                                    fullWidth
-                                    id="email"
-                                    label="Enter your Email"
-                                    name="email"
-                                    autoComplete="email"
-                                    error={emailError}
-                                    helperText={emailError && 'Email is required'}
-                                />
-                            )}
-                            <CustomTextField
+            <Box sx={{ width: '100%', maxWidth: 430, px: 3, pt: 6, pb: 4, display: 'flex', flexDirection: 'column' }}>
+                <Box
+                    sx={{
+                        width: 56,
+                        height: 56,
+                        borderRadius: 2,
+                        bgcolor: INSTIKIT.maroon,
+                        color: '#fff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        fontSize: 26,
+                        mb: 5,
+                        mx: 'auto',
+                    }}
+                >
+                    S
+                </Box>
+                <Typography sx={{ fontWeight: 800, fontSize: 32, color: '#111', mb: 0.5 }}>
+                    Welcome Back 👋
+                </Typography>
+                <Typography sx={{ color: INSTIKIT.muted, mb: 4 }}>
+                    Sign in to your account to continue
+                </Typography>
+                <form onSubmit={handleSubmit}>
+                    {role === "Student" ? (
+                        <>
+                            <FieldLabel>Roll Number</FieldLabel>
+                            <TextField
                                 required
                                 fullWidth
-                                name="password"
-                                label="Password"
-                                type={toggle ? 'text' : 'password'}
-                                id="password"
-                                error={passwordError}
-                                helperText={passwordError && 'Password is required'}
+                                id="rollNumber"
+                                name="rollNumber"
+                                type="number"
+                                placeholder="Roll Number"
+                                autoFocus
+                                error={rollNumberError}
+                                helperText={rollNumberError && 'Roll Number is required'}
                                 InputProps={{
-                                    endAdornment: (
-                                        <InputAdornment position="end">
-                                            <IconButton onClick={() => setToggle(!toggle)}>
-                                                {toggle ? <Visibility /> : <VisibilityOff />}
-                                            </IconButton>
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <BadgeOutlined sx={{ color: '#B0B0B0' }} />
                                         </InputAdornment>
                                     ),
                                 }}
+                                sx={{ mb: 2.5 }}
                             />
-                        </FormFieldContainer>
-                        <LoginButton type="submit" fullWidth>
-                            {loader ? <CircularProgress size={24} color="inherit" /> : "Login"}
-                        </LoginButton>
-                        <GuestButton fullWidth onClick={guestModeHandler}>
-                            Login as Guest
-                        </GuestButton>
-                    </form>
-                </LoginCard>
-            </LoginFormContainer>
+                            <FieldLabel>Name</FieldLabel>
+                            <TextField
+                                required
+                                fullWidth
+                                id="studentName"
+                                name="studentName"
+                                placeholder="Name"
+                                error={studentNameError}
+                                helperText={studentNameError && 'Name is required'}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <PersonOutline sx={{ color: '#B0B0B0' }} />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{ mb: 2.5 }}
+                            />
+                        </>
+                    ) : (
+                        <>
+                            <FieldLabel>Email or Username</FieldLabel>
+                            <TextField
+                                required
+                                fullWidth
+                                id="email"
+                                name="email"
+                                autoComplete="email"
+                                placeholder="Email or Username"
+                                error={emailError}
+                                helperText={emailError && 'Email is required'}
+                                InputProps={{
+                                    startAdornment: (
+                                        <InputAdornment position="start">
+                                            <EmailOutlined sx={{ color: '#B0B0B0' }} />
+                                        </InputAdornment>
+                                    ),
+                                }}
+                                sx={{ mb: 2.5 }}
+                            />
+                        </>
+                    )}
+                    <FieldLabel>Password</FieldLabel>
+                    <TextField
+                        required
+                        fullWidth
+                        name="password"
+                        placeholder="Password"
+                        type={toggle ? 'text' : 'password'}
+                        id="password"
+                        error={passwordError}
+                        helperText={passwordError && 'Password is required'}
+                        InputProps={{
+                            startAdornment: (
+                                <InputAdornment position="start">
+                                    <LockOutlined sx={{ color: '#B0B0B0' }} />
+                                </InputAdornment>
+                            ),
+                            endAdornment: (
+                                <InputAdornment position="end">
+                                    <IconButton onClick={() => setToggle(!toggle)} edge="end">
+                                        {toggle ? <VisibilityOff /> : <Visibility />}
+                                    </IconButton>
+                                </InputAdornment>
+                            ),
+                        }}
+                        sx={{ mb: 1 }}
+                    />
+                    <FormControlLabel
+                        control={
+                            <Checkbox
+                                checked={remember}
+                                onChange={(e) => setRemember(e.target.checked)}
+                                sx={{ color: INSTIKIT.maroon, '&.Mui-checked': { color: INSTIKIT.maroon } }}
+                            />
+                        }
+                        label="Remember Me"
+                    />
+                    <Typography
+                        onClick={() => navigate('/choose')}
+                        sx={{ textAlign: 'center', color: INSTIKIT.maroon, fontWeight: 600, cursor: 'pointer', mt: 3, mb: 8 }}
+                    >
+                        Change Role
+                    </Typography>
+                    <Button
+                        type="submit"
+                        fullWidth
+                        disabled={loader}
+                        sx={{
+                            mt: 'auto',
+                            bgcolor: INSTIKIT.signIn,
+                            color: '#fff',
+                            py: 1.6,
+                            fontSize: 16,
+                            '&:hover': { bgcolor: INSTIKIT.signInHover },
+                        }}
+                    >
+                        {loader ? <CircularProgress size={24} color="inherit" /> : "Sign In"}
+                    </Button>
+                    <Button
+                        fullWidth
+                        onClick={guestModeHandler}
+                        disabled={guestLoader}
+                        sx={{ mt: 1.5, color: INSTIKIT.maroon }}
+                    >
+                        {guestLoader ? "Please wait..." : "Sign in as Guest"}
+                    </Button>
+                </form>
+            </Box>
             <Popup message={message} setShowPopup={setShowPopup} showPopup={showPopup} />
-        </LoginContainer>
+        </Box>
     );
 };
 
+const FieldLabel = ({ children }) => (
+    <Typography sx={{ fontWeight: 600, mb: 0.8, color: '#222' }}>{children}</Typography>
+);
+
 export default LoginPage;
-
-// 🎨 Styled Components for Modern UI
-const LoginContainer = styled.div`
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background: url(${bgpic}) no-repeat center center/cover;
-    position: relative;
-`;
-
-const Overlay = styled.div`
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-`;
-
-const LoginFormContainer = styled.div`
-    position: relative;
-    z-index: 2;
-    backdrop-filter: blur(12px);
-    padding: 40px;
-    border-radius: 10px;
-`;
-
-const LoginCard = styled(Paper)`
-    padding: 35px;
-    text-align: center;
-    background: rgba(255, 255, 255, 0.9);
-    backdrop-filter: blur(15px);
-    border-radius: 12px;
-    box-shadow: 0px 8px 25px rgba(0, 0, 0, 0.15);
-`;
-
-const FormFieldContainer = styled.div`
-    display: flex;
-    flex-direction: column;
-`;
-
-const LoginButton = styled(Button)`
-    margin-top: 20px;
-    background: linear-gradient(135deg, #7f56da, #673ab7);
-    color: white;
-    padding: 14px;
-    font-weight: bold;
-
-    &:hover {
-        background: linear-gradient(135deg, #6a1b9a, #512da8);
-    }
-`;
-
-const GuestButton = styled(Button)`
-    margin-top: 10px;
-    background: #f1f1f1;
-    color: #673ab7;
-    padding: 14px;
-    font-weight: bold;
-    border: 1px solid #673ab7;
-
-    &:hover {
-        background: #e1e1e1;
-    }
-`;
-
-const CustomTextField = styled(TextField)`
-    margin-bottom: 15px !important;
-`;

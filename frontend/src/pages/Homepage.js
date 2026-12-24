@@ -48,6 +48,12 @@ const Homepage = () => {
                                     Sign up
                                 </Link>
                             </StyledText> */}
+                            <StyledText>
+                                Don't have an account?{' '}
+                                <Link to="/Adminregister" style={{ color: "#550080", fontWeight: "bold" }}>
+                                    Sign up
+                                </Link>
+                            </StyledText>
                         </StyledButtonContainer>
                     </ContentWrapper>
                 </Grid>
@@ -110,7 +116,7 @@ const StyledTitle = styled.h1`
   letter-spacing: normal;
   margin-bottom: 10px;
   span {
-    color: #7f56da;
+    color: #9B1B4B;
   }
 `;
 
@@ -140,7 +146,7 @@ const LoginButton = styled(LightPurpleButton)`
   font-size: 16px;
   font-weight: bold;
   transition: all 0.3s ease-in-out;
-  background: linear-gradient(135deg, #7f56da, #673ab7);
+  background: linear-gradient(135deg, #9B1B4B, #7A153C);
 
   &:hover {
     background: linear-gradient(135deg, #6a1b9a, #512da8);
@@ -154,12 +160,12 @@ const GuestButton = styled(Button)`
   padding: 12px;
   font-size: 16px;
   font-weight: bold;
-  color: #7f56da;
-  border: 2px solid #7f56da;
+  color: #9B1B4B;
+  border: 2px solid #9B1B4B;
   transition: all 0.3s ease-in-out;
 
   &:hover {
-    background: #7f56da;
+    background: #9B1B4B;
     color: white;
     transform: translateY(-3px);
     box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.15);

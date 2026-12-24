@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import {
   Grid, Paper, Box, Container, CircularProgress, Backdrop, Typography
 } from '@mui/material';
-import { AccountCircle, School, Group } from '@mui/icons-material';
+import { AccountCircle, School, Group, FamilyRestroom } from '@mui/icons-material';
 import styled from 'styled-components';
 import { useDispatch, useSelector } from 'react-redux';
 import { loginUser } from '../redux/userRelated/userHandle';
 import Popup from '../components/Popup';
+import { INSTIKIT } from '../theme/instikit';
 
 const ChooseUser = ({ visitor }) => {
   const dispatch = useDispatch();
@@ -25,7 +26,8 @@ const ChooseUser = ({ visitor }) => {
       const credentials = {
         Admin: { email: "yogendra@12", password },
         Student: { rollNum: "1", studentName: "Dipesh Awasthi", password },
-        Teacher: { email: "tony@12", password }
+        Teacher: { email: "tony@12", password },
+        Parent: { email: "parent@school.com", password }
       };
       setLoader(true);
       dispatch(loginUser(credentials[user], user));
@@ -39,7 +41,7 @@ const ChooseUser = ({ visitor }) => {
       navigate(`/${currentRole}/dashboard`);
     } else if (status === 'error') {
       setLoader(false);
-      setMessage("🚫 Network Error");
+      setMessage("Network Error");
       setShowPopup(true);
     }
   }, [status, currentRole, navigate, currentUser]);
@@ -47,6 +49,14 @@ const ChooseUser = ({ visitor }) => {
   return (
     <StyledContainer>
       <Container>
+        <Box sx={{ textAlign: 'center', mb: 4 }}>
+          <Box sx={{
+            width: 56, height: 56, borderRadius: 2, bgcolor: INSTIKIT.maroon, color: '#fff',
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 26, mb: 2
+          }}>S</Box>
+          <Typography sx={{ fontWeight: 800, fontSize: 28 }}>Choose your role</Typography>
+          <Typography sx={{ color: INSTIKIT.muted }}>Sign in to continue</Typography>
+        </Box>
         <Grid container spacing={3} justifyContent="center">
           {userTypes.map(({ label, icon, role }) => (
             <Grid item xs={12} sm={6} md={4} key={role}>
@@ -70,89 +80,65 @@ const ChooseUser = ({ visitor }) => {
 
 export default ChooseUser;
 
-// 🎨 Styled Components for Modern UI
 const StyledContainer = styled.div`
   min-height: 100vh;
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 2rem;
-  background: linear-gradient(135deg, #f6f8fb 0%, #e9eef5 100%);
+  background: #ffffff;
 `;
 
 const UserCard = styled(Paper)`
   padding: 2.5rem;
   text-align: center;
-  border-radius: 24px;
+  border-radius: 20px;
   background: white !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
   cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-
-  &:before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #2196f3, #64b5f6);
-    transform: scaleX(0);
-    transition: transform 0.4s ease;
-  }
+  transition: all 0.25s ease;
+  border: 1px solid #F1F1F1;
 
   &:hover {
-    transform: translateY(-8px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12) !important;
-
-    &:before {
-      transform: scaleX(1);
-    }
+    transform: translateY(-4px);
+    box-shadow: 0 14px 30px rgba(155, 27, 75, 0.12) !important;
+    border-color: #9B1B4B;
   }
 `;
 
 const IconContainer = styled(Box)`
   margin-bottom: 1.5rem;
-  color: #1976d2;
+  color: #9B1B4B;
   
   .MuiSvgIcon-root {
     font-size: 3.5rem;
-    transition: transform 0.3s ease;
-  }
-
-  ${UserCard}:hover & .MuiSvgIcon-root {
-    transform: scale(1.1);
   }
 `;
 
 const Title = styled(Typography).attrs({ variant: "h5" })`
   font-size: 1.5rem;
   font-weight: 700;
-  color: #2c3e50;
+  color: #1a1a1a;
   margin-bottom: 1rem;
-  letter-spacing: -0.5px;
 `;
 
 const Description = styled(Typography).attrs({ variant: "body2" })`
-  color: #64748b;
+  color: #8A8A8A;
   font-size: 1rem;
   line-height: 1.6;
   margin-top: 0.5rem;
 `;
 
-// 🔹 User Types
 const userTypes = [
   { label: "Admin", icon: <AccountCircle fontSize="large" />, role: "Admin" },
   { label: "Student", icon: <School fontSize="large" />, role: "Student" },
-  { label: "Teacher", icon: <Group fontSize="large" />, role: "Teacher" }
+  { label: "Teacher", icon: <Group fontSize="large" />, role: "Teacher" },
+  { label: "Parent", icon: <FamilyRestroom fontSize="large" />, role: "Parent" }
 ];
 
-// 🔹 Descriptions
 const descriptions = {
   Admin: "Manage app data & control settings.",
   Student: "Explore courses & assignments.",
-  Teacher: "Create courses & track progress."
+  Teacher: "Create courses & track progress.",
+  Parent: "Follow attendance, fees, homework, and school updates."
 };

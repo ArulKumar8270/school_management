@@ -1,30 +1,41 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  Paper, Box, Checkbox, Typography, CircularProgress, MenuItem, Select, FormControl, InputLabel
+  Paper, Box, Checkbox, Typography, CircularProgress,
 } from '@mui/material';
-import { getUserDetails } from '../redux/userRelated/userHandle';
+import { getFeesBySchool } from '../redux/userRelated/userHandle';
 import TableTemplate from './TableTemplate';
+import DataListFilter from './DataListFilter';
+import ListViewToolbar from './ListViewToolbar';
 import styled from 'styled-components';
 
 const FeesHistory = () => {
   const dispatch = useDispatch();
   const { currentUser, userDetails, loading } = useSelector((state) => state.user);
   const [selectedStudent, setSelectedStudent] = useState('');
+  const [selectedClass, setSelectedClass] = useState('');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
-    dispatch(getUserDetails(currentUser._id, "Fees"));
-  }, [currentUser._id, dispatch]);
+    if (currentUser?._id) {
+      dispatch(getFeesBySchool(currentUser._id));
+    }
+  }, [currentUser?._id, dispatch]);
 
-  const uniqueStudents = [...new Set(userDetails?.map(fee => fee.student?.name))];
+  // Ensure userDetails is always an array
+  const safeUserDetails = Array.isArray(userDetails) ? userDetails : [];
 
-  const handleStudentChange = (event) => {
-    setSelectedStudent(event.target.value);
-  };
+  const uniqueStudents = [...new Set(safeUserDetails.map(fee => fee.student?.name).filter(Boolean))];
+  const uniqueClasses = [...new Set(safeUserDetails.map(fee => fee.class?.sclassName).filter(Boolean))];
 
-  const groupedByClass = userDetails?.reduce((acc, fee) => {
-    if (!acc[fee.class.sclassName]) acc[fee.class.sclassName] = [];
-    acc[fee.class.sclassName].push(fee);
+  const handleStudentChange = (event) => setSelectedStudent(event.target.value);
+  const handleClassChange = (event) => setSelectedClass(event.target.value);
+
+  const groupedByClass = safeUserDetails.reduce((acc, fee) => {
+    if (fee?.class?.sclassName) {
+      if (!acc[fee.class.sclassName]) acc[fee.class.sclassName] = [];
+      acc[fee.class.sclassName].push(fee);
+    }
     return acc;
   }, {});
 
@@ -33,6 +44,36 @@ const FeesHistory = () => {
       <Checkbox color="primary" />
     </CheckboxContainer>
   );
+
+  // Build flat list of all fees matching current filters for export
+  const feesExportRows = [];
+  Object.keys(groupedByClass || {}).forEach((className) => {
+    if (selectedClass && className !== selectedClass) return;
+    let classFees = (groupedByClass[className] || []).filter(
+      (fee) => (!selectedStudent || fee?.student?.name === selectedStudent)
+    );
+    if (search) {
+      const s = search.toLowerCase();
+      classFees = classFees.filter((fee) =>
+        [fee?.student?.name, fee?.amount, fee?.paymentMethod, fee?.remarks, fee?.date].some(
+          (v) => String(v ?? '').toLowerCase().includes(s)
+        )
+      );
+    }
+    classFees.forEach((fee) => {
+      const date = new Date(fee?.date);
+      const dateString = date.toString() !== "Invalid Date" ? date.toISOString().substring(0, 10) : "Invalid Date";
+      feesExportRows.push({
+        student: fee?.student?.name || 'N/A',
+        school: fee?.school?.schoolName || 'N/A',
+        class: fee?.class?.sclassName || 'N/A',
+        amount: `$${fee?.amount || 0}`,
+        paymentMethod: fee?.paymentMethod || 'N/A',
+        date: dateString,
+        remarks: fee?.remarks || '',
+      });
+    });
+  });
 
   return (
     <StyledContainer>
@@ -43,7 +84,7 @@ const FeesHistory = () => {
             Loading Fees History...
           </Typography>
         </LoadingContainer>
-      ) : userDetails?.length === 0 ? (
+      ) : safeUserDetails.length === 0 ? (
         <NoDataContainer>
           <Typography variant="h5" color="error">
             🚫 No Fees Records Found
@@ -51,34 +92,49 @@ const FeesHistory = () => {
         </NoDataContainer>
       ) : (
         <StyledPaper>
-          <InputLabel>Filter by Student</InputLabel>
-          <FormControl fullWidth hiddenLabel>
-            <Select value={selectedStudent} onChange={handleStudentChange} displayEmpty>
-              <MenuItem value="">All Students</MenuItem>
-              {uniqueStudents.map((student, index) => (
-                <MenuItem key={index} value={student}>{student}</MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          {Object.keys(groupedByClass).map((className) => {
-            const classFees = groupedByClass[className].filter(
-              (fee) => !selectedStudent || fee.student.name === selectedStudent
+          <Typography variant="h6" sx={{ mb: 2 }}>💰 Fees History</Typography>
+          <DataListFilter
+            searchValue={search}
+            onSearchChange={(e) => setSearch(e.target.value)}
+            searchPlaceholder="Search by student, amount, date..."
+            selectFilters={[
+              { label: 'Class', value: selectedClass, onChange: handleClassChange, options: uniqueClasses.map((c) => ({ value: c, label: c })) },
+              { label: 'Student', value: selectedStudent, onChange: handleStudentChange, options: uniqueStudents.map((s) => ({ value: s, label: s })) },
+            ]}
+          />
+          <ListViewToolbar
+            exportColumns={feesColumns}
+            exportRows={feesExportRows}
+            exportFilename="fees-history"
+          />
+          {Object.keys(groupedByClass || {}).map((className) => {
+            if (selectedClass && className !== selectedClass) return null;
+            let classFees = (groupedByClass[className] || []).filter(
+              (fee) => (!selectedStudent || fee?.student?.name === selectedStudent)
             );
+            if (search) {
+              const s = search.toLowerCase();
+              classFees = classFees.filter((fee) =>
+                [fee?.student?.name, fee?.amount, fee?.paymentMethod, fee?.remarks, fee?.date].some(
+                  (v) => String(v ?? '').toLowerCase().includes(s)
+                )
+              );
+            }
 
             if (classFees.length === 0) return null;
 
             const feesRows = classFees.map((fee) => {
-              const date = new Date(fee.date);
+              const date = new Date(fee?.date);
               const dateString = date.toString() !== "Invalid Date" ? date.toISOString().substring(0, 10) : "Invalid Date";
               return {
-                student: fee.student.name,
-                school: fee.school.schoolName,
-                class: fee.class.sclassName,
-                amount: `$${fee.amount}`,
-                paymentMethod: fee.paymentMethod,
+                student: fee?.student?.name || 'N/A',
+                school: fee?.school?.schoolName || 'N/A',
+                class: fee?.class?.sclassName || 'N/A',
+                amount: `$${fee?.amount || 0}`,
+                paymentMethod: fee?.paymentMethod || 'N/A',
                 date: dateString,
-                remarks: fee.remarks,
-                id: fee._id,
+                remarks: fee?.remarks || '',
+                id: fee?._id || '',
               };
             });
 

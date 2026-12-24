@@ -89,7 +89,7 @@ const StudentSubjects = () => {
                     Subjects:
                 </Typography>
                 {subjectsList &&
-                    subjectsList.map((subject, index) => (
+                    subjectsList?.map((subject, index) => (
                         <Typography key={index} variant="subtitle1">
                             📚 {subject.subName} ({subject.subCode})
                         </Typography>

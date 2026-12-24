@@ -1,9 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from "react-router-dom";
 import {
     Paper, Box, IconButton, CircularProgress, Typography, styled
 } from '@mui/material';
+import DataListFilter from '../../../components/DataListFilter';
+import ListViewToolbar from '../../../components/ListViewToolbar';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import DeleteIcon from "@mui/icons-material/Delete";
 import { getAllNotices } from '../../../redux/noticeRelated/noticeHandle';
@@ -57,7 +59,12 @@ const ShowNotices = () => {
         { id: 'date', label: 'Date', minWidth: 170 },
     ];
 
-    const noticeRows = noticesList && noticesList.length > 0 && noticesList.map((notice) => {
+    const roleFilteredNotices = Array.isArray(noticesList) ? noticesList.filter((notice) => {
+        const role = (currentRole || '').toLowerCase();
+        const noticeType = (notice.type || '').toLowerCase();
+        return role === "admin" || noticeType === "all" || noticeType === role;
+    }) : [];
+    const noticeRows = roleFilteredNotices.map((notice) => {
         const date = new Date(notice.date);
         const dateString = date.toString() !== "Invalid Date" ? date.toISOString().substring(0, 10) : "Invalid Date";
         return {
@@ -68,9 +75,16 @@ const ShowNotices = () => {
         };
     });
 
+    const [search, setSearch] = useState("");
+    const filteredNoticeRows = noticeRows.filter((row) =>
+        !search || [row.title, row.details, row.date].some(
+            (v) => String(v ?? '').toLowerCase().includes(search.toLowerCase())
+        )
+    );
+
     const NoticeButtonHaver = ({ row }) => {
         return (
-            <IconButton onClick={() => deleteHandler(row._id, "Notice")}>
+            <IconButton onClick={() => deleteHandler(row.id, "Notice")}>
                 <DeleteIcon color="error" />
             </IconButton>
         );
@@ -99,23 +113,26 @@ const ShowNotices = () => {
                                 Add Notice
                             </GreenButton>
                         </Box>
-                    ) : (
-                        <div>
+                    ) : (           
+                        <div style={{width:'100%'}}>
                             <Typography variant="h5" gutterBottom>
                                 Notices
                             </Typography>
-                            {Array?.isArray(noticesList) && noticesList.length > 0 && (
-                                (() => {
-                                    const filteredNotices = noticesList.filter((notice) => {
-                                        const role = currentRole.toLowerCase();
-                                        const noticeType = notice.type?.toLowerCase();
-                                        return role === "admin" || noticeType === "all" || noticeType === role;
-                                    });
-                                    return filteredNotices.length > 0 ? (
-                                        <TableTemplate buttonHaver={NoticeButtonHaver} columns={noticeColumns} rows={filteredNotices} />
-                                    ) : null;
-                                })()
-                            )}
+                            <DataListFilter
+                                searchValue={search}
+                                onSearchChange={(e) => setSearch(e.target.value)}
+                                searchPlaceholder="Search by title, details, date..."
+                            />
+                            <ListViewToolbar
+                                exportColumns={noticeColumns}
+                                exportRows={filteredNoticeRows}
+                                exportFilename="notices-list"
+                            />
+                            {filteredNoticeRows.length > 0 ? (
+                                <TableTemplate buttonHaver={NoticeButtonHaver} columns={noticeColumns} rows={filteredNoticeRows} />
+                            ) : roleFilteredNotices.length > 0 ? (
+                                <Typography color="text.secondary">No notices match your search.</Typography>
+                            ) : null}
                             <SpeedDialTemplate actions={actions} />
                         </div>
                     )}

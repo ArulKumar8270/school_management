@@ -127,7 +127,7 @@ const FieldContainer = styled.div`
 const SubmitButton = styled(Button)`
     width: 100%;
     margin-top: 15px;
-    background: linear-gradient(135deg, #1976d2, #43a047);
+    background: #9B1B4B;
     color: white;
     font-weight: bold;
     transition: all 0.3s ease-in-out;
@@ -150,7 +150,7 @@ const CustomTextField = styled(TextField)`
         }
 
         &.Mui-focused {
-            border-color: #1976d2;
+            border-color: #9B1B4B;
             box-shadow: 0px 0px 10px rgba(25, 118, 210, 0.3);
         }
     }

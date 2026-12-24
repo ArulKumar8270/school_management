@@ -47,4 +47,22 @@ export const updateTeachSubject = (teacherId, teachSubject) => async (dispatch) 
     } catch (error) {
         dispatch(getError(error));
     }
-}
+};
+
+export const addClassToTeacher = (teacherId, sclassId) => async (dispatch) => {
+    dispatch(getRequest());
+    try {
+        const res = await axios.put(`${process.env.REACT_APP_BASE_URL}/TeacherClass`, { teacherId, sclassId }, {
+            headers: { 'Content-Type': 'application/json' },
+        });
+        if (res.data && res.data.message && res.data.message.includes('already assigned')) {
+            dispatch(postDone());
+            return { alreadyAssigned: true };
+        }
+        dispatch(postDone());
+        return { success: true };
+    } catch (error) {
+        dispatch(getError(error));
+        return { error: true };
+    }
+};

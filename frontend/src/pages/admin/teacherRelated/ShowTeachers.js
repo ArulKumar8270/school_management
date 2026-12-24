@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Box, Table, TableBody, TableContainer, TableHead, Typography, Paper, CircularProgress, TablePagination, Button, IconButton, Tooltip } from '@mui/material';
+import DataListFilter from '../../../components/DataListFilter';
+import ListViewToolbar from '../../../components/ListViewToolbar';
 import { useNavigate } from 'react-router-dom';
 import { getAllTeachers } from '../../../redux/teacherRelated/teacherHandle';
 import { deleteUser } from '../../../redux/userRelated/userHandle';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
+import AddIcon from '@mui/icons-material/Add';
 import { StyledTableCell, StyledTableRow } from '../../../components/styles';
 import { BlueButton, GreenButton } from '../../../components/buttonStyles';
 import SpeedDialTemplate from '../../../components/SpeedDialTemplate';
@@ -15,18 +18,22 @@ import styled from 'styled-components';
 const ShowTeachers = () => {
     const [page, setPage] = useState(0);
     const [rowsPerPage, setRowsPerPage] = useState(5);
-
+    const urlParams = new URLSearchParams(window.location.search);
+    const schoolId = urlParams.get('schoolId');
     const navigate = useNavigate();
     const dispatch = useDispatch();
     const { teachersList, loading, error, response } = useSelector((state) => state.teacher);
     const { currentUser } = useSelector((state) => state.user);
 
     useEffect(() => {
-        dispatch(getAllTeachers(currentUser._id));
+        dispatch(getAllTeachers(schoolId || currentUser._id));
     }, [currentUser._id, dispatch]);
 
     const [showPopup, setShowPopup] = useState(false);
     const [message, setMessage] = useState("");
+    const [search, setSearch] = useState("");
+    const [filterClass, setFilterClass] = useState("");
+    const [filterSubject, setFilterSubject] = useState("");
 
     const deleteHandler = (deleteID, address) => {
         setMessage("🚫 Sorry, the delete function has been disabled for now.");
@@ -39,16 +46,43 @@ const ShowTeachers = () => {
     const columns = [
         { id: 'name', label: '👩‍🏫 Name', minWidth: 170 },
         { id: 'teachSubject', label: '📘 Subject', minWidth: 100 },
-        { id: 'teachSclass', label: '🏫 Class', minWidth: 170 },
+        { id: 'teachSclass', label: '🏫 Classes', minWidth: 220 },
     ];
 
-    const rows = teachersList.map((teacher) => ({
-        name: teacher.name,
-        teachSubject: teacher.teachSubject?.subName || null,
-        teachSclass: teacher.teachSclass.sclassName,
-        teachSclassID: teacher.teachSclass._id,
-        id: teacher._id,
-    }));
+    // Same teacher can have multiple classes: teachSclass (single) + teachSclasses (array)
+    const rows = teachersList.map((teacher) => {
+        const primaryClass = teacher.teachSclass;
+        const extraClasses = Array.isArray(teacher.teachSclasses) ? teacher.teachSclasses : [];
+        const allClassRefs = primaryClass
+            ? [primaryClass, ...extraClasses.filter((c) => c && c._id !== primaryClass?._id)]
+            : extraClasses;
+        const classNames = allClassRefs
+            .map((c) => (typeof c === 'object' && c?.sclassName ? c.sclassName : c))
+            .filter(Boolean);
+        const uniqueClassNames = [...new Set(classNames)];
+        const classesDisplay = uniqueClassNames.length ? uniqueClassNames.join(', ') : '—';
+        const firstClassId = primaryClass?._id ?? extraClasses[0]?._id;
+        return {
+            name: teacher.name,
+            teachSubject: teacher.teachSubject?.subName || null,
+            teachSclass: classesDisplay,
+            teachSclassIDs: allClassRefs.map((c) => c?._id).filter(Boolean),
+            teachSclassID: firstClassId,
+            id: teacher._id,
+        };
+    });
+
+    const uniqueClasses = [...new Set(rows.flatMap((r) => r.teachSclass.split(',').map((s) => s.trim()).filter((s) => s && s !== '—')))];
+    const uniqueSubjects = [...new Set(rows.map((r) => r.teachSubject).filter(Boolean))];
+    const filteredRows = rows.filter((row) => {
+        const rowClasses = row.teachSclass.split(',').map((s) => s.trim()).filter(Boolean);
+        const matchSearch = !search || [row.name, row.teachSubject, row.teachSclass].some(
+            (v) => String(v ?? '').toLowerCase().includes(search.toLowerCase())
+        );
+        const matchClass = !filterClass || rowClasses.includes(filterClass);
+        const matchSubject = !filterSubject || row.teachSubject === filterSubject;
+        return matchSearch && matchClass && matchSubject;
+    });
 
     const actions = [
         {
@@ -88,6 +122,20 @@ const ShowTeachers = () => {
                     <Typography variant="h5" align="center" sx={{ mb: 2, fontWeight: "bold" }}>
                         List of Teachers
                     </Typography>
+                    <DataListFilter
+                        searchValue={search}
+                        onSearchChange={(e) => setSearch(e.target.value)}
+                        searchPlaceholder="Search by name, subject, class..."
+                        selectFilters={[
+                            { label: 'Class', value: filterClass, onChange: (e) => setFilterClass(e.target.value), options: uniqueClasses.map((c) => ({ value: c, label: c })) },
+                            { label: 'Subject', value: filterSubject, onChange: (e) => setFilterSubject(e.target.value), options: uniqueSubjects.map((s) => ({ value: s, label: s })) },
+                        ]}
+                    />
+                    <ListViewToolbar
+                        exportColumns={columns}
+                        exportRows={filteredRows}
+                        exportFilename="teachers-list"
+                    />
                     <TableContainer>
                         <Table>
                             <TableHead>
@@ -101,8 +149,8 @@ const ShowTeachers = () => {
                                 </StyledTableRow>
                             </TableHead>
                             <TableBody>
-                                {rows.length > 0 ? (
-                                    rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row) => (
+                                {filteredRows.length > 0 ? (
+                                    filteredRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((row) => (
                                         <StyledTableRow key={row.id}>
                                             {columns.map((column) => {
                                                 const value = row[column.id];
@@ -119,12 +167,17 @@ const ShowTeachers = () => {
                                                 );
                                             })}
                                             <StyledTableCell align="center">
+                                                <Tooltip title="Add another class">
+                                                    <IconButton onClick={() => navigate(`/Admin/teachers/addclass/${row.id}`)} color="primary" size="small">
+                                                        <AddIcon />
+                                                    </IconButton>
+                                                </Tooltip>
                                                 <Tooltip title="Remove Teacher">
-                                                    <IconButton onClick={() => deleteHandler(row.id, "Teacher")} color="error">
+                                                    <IconButton onClick={() => deleteHandler(row.id, "Teacher")} color="error" size="small">
                                                         <PersonRemoveIcon />
                                                     </IconButton>
                                                 </Tooltip>
-                                                <BlueButton variant="contained" onClick={() => navigate(`/Admin/teachers/teacher/${row.id}`)}>
+                                                <BlueButton variant="contained" size="small" onClick={() => navigate(`/Admin/teachers/teacher/${row.id}`)}>
                                                     View
                                                 </BlueButton>
                                             </StyledTableCell>
@@ -145,7 +198,7 @@ const ShowTeachers = () => {
                     <TablePagination
                         rowsPerPageOptions={[5, 10, 25, 100]}
                         component="div"
-                        count={rows.length}
+                        count={filteredRows.length}
                         rowsPerPage={rowsPerPage}
                         page={page}
                         onPageChange={(event, newPage) => setPage(newPage)}

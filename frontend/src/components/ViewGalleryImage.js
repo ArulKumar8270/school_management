@@ -20,7 +20,7 @@ const ViewGalleryImage = ({ address }) => {
     return (
         <DashboardContainer>
             <Container maxWidth="lg">
-                {currentRole !== "Student" ?  <Box sx={{ display: 'flex', justifyContent: 'center', my: 3 }}>
+                {(currentRole === "Admin" || currentRole === "Teacher") ?  <Box sx={{ display: 'flex', justifyContent: 'center', my: 3 }}>
                     <GreenButton variant="contained" onClick={() => navigate("/Admin/AddGallery")}>
                         ➕ Update Galllery
                     </GreenButton>

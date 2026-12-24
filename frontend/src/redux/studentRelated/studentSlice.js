@@ -2,6 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
     studentsList: [],
+    studentAttendanceList:[],
     loading: false,
     error: null,
     response: null,
@@ -23,6 +24,12 @@ const studentSlice = createSlice({
         },
         getSuccess: (state, action) => {
             state.studentsList = action.payload;
+            state.loading = false;
+            state.error = null;
+            state.response = null;
+        },
+        getAttendanceSuccess: (state, action) => {
+            state.studentAttendanceList = action.payload;
             state.loading = false;
             state.error = null;
             state.response = null;
@@ -52,6 +59,7 @@ export const {
     getError,
     underStudentControl,
     stuffDone,
+    getAttendanceSuccess,
 } = studentSlice.actions;
 
 export const studentReducer = studentSlice.reducer;

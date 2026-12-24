@@ -11,7 +11,15 @@ import {
   Card,
   CardContent,
   CardActions,
+  Table,
+  TableBody,
+  TableContainer,
+  TableHead,
+  Paper,
 } from "@mui/material";
+import DataListFilter from "../../../components/DataListFilter";
+import ListViewToolbar from "../../../components/ListViewToolbar";
+import { StyledTableCell, StyledTableRow } from "../../../components/styles";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
@@ -40,6 +48,8 @@ const ShowClasses = () => {
 
   const [showPopup, setShowPopup] = useState(false);
   const [message, setMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState("cards");
 
   const deleteHandler = (deleteID) => {
     setMessage("Sorry, the delete function has been disabled for now.");
@@ -60,7 +70,7 @@ const ShowClasses = () => {
     '& .class-title': {
       fontSize: '1.75rem',
       fontWeight: 700,
-      background: 'linear-gradient(45deg, #1976d2 30%, #42a5f5 90%)',
+      background: '#9B1B4B',
       WebkitBackgroundClip: 'text',
       WebkitTextFillColor: 'transparent',
       marginBottom: '16px'
@@ -116,8 +126,6 @@ const ShowClasses = () => {
       transform: 'scale(1.05)'
     }
   }));
-
-  console.log(sclassesList, "asdfas079")
 
   const SclassCard = ({ row }) => (
     <StyledCard>
@@ -193,25 +201,89 @@ const ShowClasses = () => {
     },
   ];
 
+  const safeSclassesList = Array.isArray(sclassesList) ? sclassesList : [];
+  const filteredSclassesList = safeSclassesList.filter((row) =>
+    !search || String(row.sclassName ?? "").toLowerCase().includes(search.toLowerCase())
+  );
+  const classExportColumns = [{ id: "sclassName", label: "Class Name" }];
+  const classExportRows = filteredSclassesList.map((r) => ({ sclassName: r.sclassName, id: r._id }));
+
   return (
     <Container>
+      {/* Header with list view title and Add Class at top */}
+      <Box className="header">
+        <Typography variant="h4" sx={{ fontWeight: 700, color: 'primary.main' }}>
+          Classes
+        </Typography>
+        <GreenButton variant="contained" onClick={() => navigate("/Admin/addclass")} className="add-class-btn">
+          ➕ Add Class
+        </GreenButton>
+      </Box>
+
+      <DataListFilter
+        searchValue={search}
+        onSearchChange={(e) => setSearch(e.target.value)}
+        searchPlaceholder="Search by class name..."
+      />
+      <ListViewToolbar
+        viewMode={viewMode}
+        onViewModeChange={(e, v) => v != null && setViewMode(v)}
+        exportColumns={classExportColumns}
+        exportRows={classExportRows}
+        exportFilename="classes-list"
+        showViewToggle
+      />
+
       {loading ? (
         <LoadingContainer>
           <CircularProgress />
         </LoadingContainer>
       ) : (
         <>
-          {getresponse && (
-            <Box className="add-class-btn">
-              <GreenButton variant="contained" onClick={() => navigate("/Admin/addclass")}>
-                Add Class
-              </GreenButton>
-            </Box>
+          {viewMode === "list" ? (
+            filteredSclassesList.length > 0 ? (
+              <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: "hidden", boxShadow: 2 }}>
+                <Table stickyHeader size="small">
+                  <TableHead>
+                    <StyledTableRow>
+                      <StyledTableCell sx={{ fontWeight: "bold", backgroundColor: "primary.main", color: "white" }}>Class Name</StyledTableCell>
+                      <StyledTableCell align="right" sx={{ fontWeight: "bold", backgroundColor: "primary.main", color: "white" }}>Actions</StyledTableCell>
+                    </StyledTableRow>
+                  </TableHead>
+                  <TableBody>
+                    {filteredSclassesList.map((row) => (
+                      <StyledTableRow key={row._id} hover>
+                        <StyledTableCell>{row.sclassName}</StyledTableCell>
+                        <StyledTableCell align="right">
+                          <ActionButton color="error" onClick={() => deleteHandler(row._id)}><DeleteIcon /></ActionButton>
+                          <ActionMenu row={row} />
+                          <BlueButton variant="contained" size="small" onClick={() => navigate(`/Admin/classes/class/${row._id}`)} sx={{ ml: 1 }}>View</BlueButton>
+                        </StyledTableCell>
+                      </StyledTableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              !getresponse && (
+                <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
+                  {safeSclassesList.length === 0 ? 'No classes yet. Click "Add Class" to create one.' : 'No classes match your filter.'}
+                </Typography>
+              )
+            )
+          ) : (
+            <GridContainer>
+              {filteredSclassesList.length > 0 ? (
+                filteredSclassesList.map((row) => <SclassCard key={row._id} row={row} />)
+              ) : (
+                !getresponse && (
+                  <Typography variant="body1" color="text.secondary" sx={{ py: 4 }}>
+                    {safeSclassesList.length === 0 ? 'No classes yet. Click "Add Class" to create one.' : 'No classes match your filter.'}
+                  </Typography>
+                )
+              )}
+            </GridContainer>
           )}
-
-          <GridContainer>
-            {Array.isArray(sclassesList) && sclassesList?.map((row) => <SclassCard key={row._id} row={row} />)}
-          </GridContainer>
 
           <SpeedDialTemplate actions={actions} />
         </>

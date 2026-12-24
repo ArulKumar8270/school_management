@@ -24,12 +24,12 @@ const AccountMenu = () => {
                     <IconButton
                         onClick={handleClick}
                         size="medium"
-                        sx={{ ml: 2, bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
+                        sx={{ ml: 1, bgcolor: 'transparent', color: 'inherit', p: 0.25 }}
                         aria-controls={open ? 'account-menu' : undefined}
                         aria-haspopup="true"
                         aria-expanded={open ? 'true' : undefined}
                     >
-                        <Avatar sx={{ width: 40, height: 40, bgcolor: 'secondary.main' }}>
+                        <Avatar sx={{ width: 36, height: 36, bgcolor: 'primary.main' }}>
                             {String(currentUser.name).charAt(0)}
                         </Avatar>
                     </IconButton>
@@ -67,11 +67,12 @@ const AccountMenu = () => {
                     <ListItemIcon>
                         <Logout fontSize="small" />
                     </ListItemIcon>
-                    <Typography variant="body1">
-                        <Link to="/logout" style={{ textDecoration: 'none', color: 'inherit' }}>
+                    <Link to="/logout" style={{ textDecoration: 'none', color: 'inherit' }}><Typography variant="body1">
+                       
                             Logout
-                        </Link>
                     </Typography>
+
+                    </Link>
                 </MenuItem>
             </Menu>
         </>
