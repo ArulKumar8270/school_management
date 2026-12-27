@@ -27,7 +27,7 @@ String pretty(dynamic v) {
 
 String titleOf(Map m) {
   for (final k in [
-    'name',
+    'sclassName','subName','name',
     'title',
     'studentName',
     'teacherName',
@@ -203,12 +203,21 @@ class _SchoolAppState extends State<SchoolApp> {
       title: 'School Management',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF8E1245),
         useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8E1245), primary: const Color(0xFF8E1245), secondary: const Color(0xFFF59E0B), surface: Colors.white),
+        scaffoldBackgroundColor: const Color(0xFFFFF7F5),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF8E1245), foregroundColor: Colors.white, elevation: 0, centerTitle: false, titleTextStyle: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+        cardTheme: CardThemeData(color: Colors.white, elevation: 2, shadowColor: const Color(0x228E1245), margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFF3D9E2)))),
+        listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 6), iconColor: Color(0xFF8E1245)),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE8CBD6))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE8CBD6))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF8E1245), width: 2))),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8E1245), foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF8E1245), side: const BorderSide(color: Color(0xFF8E1245)), minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Color(0xFF8E1245), foregroundColor: Colors.white, elevation: 4),
+        navigationBarTheme: NavigationBarThemeData(backgroundColor: Colors.white, elevation: 8, height: 72, indicatorColor: const Color(0xFFFCE7EF), labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
+        chipTheme: ChipThemeData(backgroundColor: const Color(0xFFFCE7EF), side: BorderSide.none, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
+        snackBarTheme: SnackBarThemeData(backgroundColor: const Color(0xFF3B1224), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
       ),
+      builder: (context, child) => ColoredBox(color: const Color(0xFF2A0A18), child: Align(child: SizedBox(width: 480, child: ClipRect(child: child ?? const SizedBox())))),
       home: loading
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : session == null
@@ -432,6 +441,7 @@ class _ModuleState extends State<ModuleScreen> {
     load();
   }
 
+  String pathFor(String key,String fallback,{String id=''}) => (widget.module[key] as String? ?? fallback).replaceAll('{schoolId}',widget.session.schoolId).replaceAll('{id}',id);
   Future<void> load() async {
     setState(() {
       loading = true;
@@ -439,7 +449,7 @@ class _ModuleState extends State<ModuleScreen> {
     });
     try {
       final school = widget.session.schoolId;
-      final path = school.isEmpty ? '/${api}List' : '/${api}List/$school';
+      final path = pathFor('listPath', school.isEmpty ? '/${api}List' : '/${api}List/$school');
       final d = await widget.session.api.call('GET', path);
       items = extractList(d);
     } catch (e) {
@@ -528,17 +538,17 @@ class _ModuleState extends State<ModuleScreen> {
       if (v.isNotEmpty) body['${f['name']}'] = num.tryParse(v) ?? v;
     }
     if (widget.session.schoolId.isNotEmpty)
-      body['school'] = widget.session.schoolId;
+      body['school'] = widget.session.schoolId; body['adminID']=widget.session.schoolId; body['schoolId']=widget.session.schoolId; body['adminID'] = widget.session.schoolId; body['schoolId'] = widget.session.schoolId;
     body['createdByRole'] = widget.session.role;
     if (widget.session.userId.isNotEmpty)
       body['createdBy'] = widget.session.userId;
     try {
       if (existing == null) {
-        await widget.session.api.call('POST', '/${api}Create', body);
+        await widget.session.api.call('POST', pathFor('createPath','/${api}Create'), body);
       } else {
         await widget.session.api.call(
           'PUT',
-          '/$api/${existing['_id'] ?? existing['id']}',
+          pathFor('updatePath','/$api/${existing['_id'] ?? existing['id']}',id:'${existing['_id'] ?? existing['id']}'),
           body,
         );
       }
@@ -575,7 +585,7 @@ class _ModuleState extends State<ModuleScreen> {
     try {
       await widget.session.api.call(
         'DELETE',
-        '/$api/${item['_id'] ?? item['id']}',
+        pathFor('deletePath','/$api/${item['_id'] ?? item['id']}',id:'${item['_id'] ?? item['id']}'),
       );
       load();
     } catch (e) {
@@ -652,10 +662,7 @@ class _ModuleState extends State<ModuleScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${widget.module['subtitle'] ?? ''}'),
-                Text(
-                  'API: GET /${api}List/{schoolId} • POST /${api}Create • PUT/DELETE /$api/{id}',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Text('Tap a record to edit, or Add to create a new one.', style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
                 TextField(
