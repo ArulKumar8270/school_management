@@ -1,0 +1,8 @@
+:root{--brand:#8e1245;--ink:#17202a;--muted:#667085;--bg:#f7f5f2;--card:#fff;--radius:18px}
+body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.MuiCard-root,.MuiPaper-root{border-radius:var(--radius)!important;box-shadow:0 10px 30px rgba(16,24,40,.08)!important}
+.MuiButton-root{border-radius:999px!important;text-transform:none!important;font-weight:600!important}
+.MuiButton-contained{background:linear-gradient(135deg,var(--brand),#c2185b)!important}
+.MuiTextField-root .MuiOutlinedInput-root{border-radius:14px!important;background:#fff}
+h1,h2,h3{letter-spacing:-.02em}
+@media(max-width:768px){.MuiContainer-root{padding-left:16px!important;padding-right:16px!important}}

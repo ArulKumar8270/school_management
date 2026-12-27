@@ -1,0 +1,3 @@
+# Competitor gap check (Instikit / school ERP)
+Present: attendance/transport attendance, timetable/periods, assignments/homework diary, fees/service requests, notices/discussions/chat, transport, library materials, hostel/mess, payroll/timesheet, admissions, exams/events, leave, tasks, lesson plans, reports via module lists.
+Missing/pending: online fee payment gateway, transport GPS live tracking, push notifications, biometric/RFID attendance, full report-card PDF generation, accounting ledger, inventory barcode, parent-teacher video meetings, multi-language, offline sync, secure token storage, backend auth/JWT + role authorisation, ParentLogin on deployed VPS.

@@ -1,0 +1,1364 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'catalog_data.dart';
+
+const defaultBase = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://nicknameinfo.net/SchoolManagement',
+);
+final catalog = jsonDecode(catalogJson) as Map<String, dynamic>;
+Map<String, dynamic> get modules =>
+    (catalog['modules'] as Map).cast<String, dynamic>();
+Map<String, dynamic> get features =>
+    (catalog['features'] as Map).cast<String, dynamic>();
+List<dynamic> get routes => catalog['routes'] as List<dynamic>;
+
+String pretty(dynamic v) {
+  if (v == null) return '';
+  if (v is Map || v is List)
+    return const JsonEncoder.withIndent('  ').convert(v);
+  return '$v';
+}
+
+String titleOf(Map m) {
+  for (final k in [
+    'name',
+    'title',
+    'studentName',
+    'teacherName',
+    'subjectName',
+    'route',
+    'vehicle',
+    'text',
+    'type',
+    'status',
+    '_id',
+    'id',
+  ]) {
+    if (m[k] != null && '${m[k]}'.isNotEmpty) return '${m[k]}';
+  }
+  return 'Record';
+}
+
+String? deepId(dynamic v, List<String> keys) {
+  if (v is Map) {
+    for (final k in keys) {
+      if (v[k] != null && v[k] is! Map && v[k] is! List) return '${v[k]}';
+    }
+    for (final x in v.values) {
+      final r = deepId(x, keys);
+      if (r != null) return r;
+    }
+  } else if (v is List) {
+    for (final x in v) {
+      final r = deepId(x, keys);
+      if (r != null) return r;
+    }
+  }
+  return null;
+}
+
+class Api {
+  Api(this.base, this.token);
+  String base;
+  String? token;
+  Uri uri(String path) => Uri.parse(
+    '${base.replaceAll(RegExp(r'/+$'), '')}/${path.replaceAll(RegExp(r'^/+'), '')}',
+  );
+  Future<dynamic> call(
+    String method,
+    String path, [
+    Map<String, dynamic>? body,
+  ]) async {
+    final headers = {
+      'Content-Type': 'application/json',
+      if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+    http.Response r;
+    try {
+      final u = uri(path);
+      r = switch (method) {
+        'POST' =>
+          await http
+              .post(u, headers: headers, body: jsonEncode(body ?? {}))
+              .timeout(const Duration(seconds: 30)),
+        'PUT' =>
+          await http
+              .put(u, headers: headers, body: jsonEncode(body ?? {}))
+              .timeout(const Duration(seconds: 30)),
+        'PATCH' =>
+          await http
+              .patch(u, headers: headers, body: jsonEncode(body ?? {}))
+              .timeout(const Duration(seconds: 30)),
+        'DELETE' =>
+          await http
+              .delete(u, headers: headers)
+              .timeout(const Duration(seconds: 30)),
+        _ =>
+          await http
+              .get(u, headers: headers)
+              .timeout(const Duration(seconds: 30)),
+      };
+    } on TimeoutException {
+      throw Exception(
+        'Request timed out. Check the API base URL and connection.',
+      );
+    } catch (e) {
+      throw Exception('Network error: $e');
+    }
+    dynamic data;
+    try {
+      data = r.body.isEmpty ? {} : jsonDecode(r.body);
+    } catch (_) {
+      data = {'message': r.body};
+    }
+    if (r.statusCode < 200 || r.statusCode >= 300) {
+      final msg = data is Map
+          ? (data['message'] ?? data['error'] ?? 'Request failed')
+          : 'Request failed';
+      throw Exception('$msg (HTTP ${r.statusCode})');
+    }
+    return data;
+  }
+}
+
+class Session {
+  Session({
+    required this.role,
+    required this.base,
+    required this.raw,
+    this.guest = false,
+  });
+  final String role;
+  final String base;
+  final dynamic raw;
+  final bool guest;
+  Api get api => Api(base, deepId(raw, ['token', 'accessToken', 'jwt']));
+  String get name =>
+      deepId(raw, ['name', 'studentName', 'teacherName', 'email']) ??
+      (guest ? 'Guest' : role);
+  String get schoolId =>
+      deepId(raw, ['school', 'schoolId']) ?? deepId(raw, ['_id', 'id']) ?? '';
+  String get userId => deepId(raw, ['_id', 'id']) ?? '';
+  Map<String, dynamic> toJson() => {
+    'role': role,
+    'base': base,
+    'raw': raw,
+    'guest': guest,
+  };
+  static Session fromJson(Map<String, dynamic> j) => Session(
+    role: j['role'],
+    base: j['base'],
+    raw: j['raw'],
+    guest: j['guest'] == true,
+  );
+}
+
+void main() => runApp(const SchoolApp());
+
+class SchoolApp extends StatefulWidget {
+  const SchoolApp({super.key});
+  @override
+  State<SchoolApp> createState() => _SchoolAppState();
+}
+
+class _SchoolAppState extends State<SchoolApp> {
+  Session? session;
+  bool loading = true;
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    final p = await SharedPreferences.getInstance();
+    final s = p.getString('session');
+    if (s != null) {
+      try {
+        session = Session.fromJson(jsonDecode(s));
+      } catch (_) {}
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> _set(Session? s) async {
+    final p = await SharedPreferences.getInstance();
+    if (s == null) {
+      await p.remove('session');
+    } else {
+      await p.setString('session', jsonEncode(s.toJson()));
+    }
+    if (mounted) setState(() => session = s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'School Management',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorSchemeSeed: const Color(0xFF8E1245),
+        useMaterial3: true,
+        inputDecorationTheme: const InputDecorationTheme(
+          border: OutlineInputBorder(),
+        ),
+      ),
+      home: loading
+          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          : session == null
+          ? LoginScreen(onLogin: _set)
+          : HomeScreen(
+              session: session!,
+              onLogout: () => _set(null),
+              onSession: _set,
+            ),
+    );
+  }
+}
+
+class RegisterScreen extends StatefulWidget {
+  const RegisterScreen({super.key, required this.base});
+  final String base;
+  @override
+  State<RegisterScreen> createState() => _RegisterState();
+}
+
+class _RegisterState extends State<RegisterScreen> {
+  final c = {
+    for (final k in ['name', 'schoolName', 'email', 'password'])
+      k: TextEditingController(),
+  };
+  bool busy = false;
+  String? msg;
+  Future<void> submit() async {
+    setState(() {
+      busy = true;
+      msg = null;
+    });
+    try {
+      final d = await Api(widget.base, null).call('POST', '/AdminReg', {
+        for (final e in c.entries) e.key: e.value.text.trim(),
+      });
+      setState(
+        () => msg = d is Map
+            ? '${d['message'] ?? 'Registered. Please sign in.'}'
+            : 'Registered. Please sign in.',
+      );
+    } catch (e) {
+      setState(() => msg = '$e');
+    }
+    setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Register school')),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        for (final e in c.entries)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: TextField(
+              controller: e.value,
+              obscureText: e.key == 'password',
+              decoration: InputDecoration(labelText: e.key),
+            ),
+          ),
+        if (msg != null) Text(msg!),
+        FilledButton(
+          onPressed: busy ? null : submit,
+          child: const Text('Register'),
+        ),
+      ],
+    ),
+  );
+}
+
+Map<String, dynamic>? moduleFor(String text) {
+  final t = text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+  for (final e in modules.entries) {
+    final m = (e.value as Map).cast<String, dynamic>();
+    final keys = [
+      e.key,
+      '${m['api']}',
+      '${m['title']}',
+    ].map((s) => s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''));
+    if (keys.any((k) => k.isNotEmpty && t.contains(k))) return m;
+  }
+  return null;
+}
+
+IconData iconFor(String s) {
+  s = s.toLowerCase();
+  if (s.contains('fee') ||
+      s.contains('payment') ||
+      s.contains('payroll') ||
+      s.contains('expense'))
+    return Icons.payments;
+  if (s.contains('attendance') ||
+      s.contains('timesheet') ||
+      s.contains('leaves'))
+    return Icons.event_available;
+  if (s.contains('timetable') ||
+      s.contains('mark') ||
+      s.contains('result') ||
+      s.contains('grade'))
+    return Icons.assignment;
+  if (s.contains('discussions') ||
+      s.contains('announce') ||
+      s.contains('message') ||
+      s.contains('chat'))
+    return Icons.campaign;
+  if (s.contains('transport') || s.contains('bus')) return Icons.directions_bus;
+  if (s.contains('materials') || s.contains('book')) return Icons.menu_book;
+  if (s.contains('class') || s.contains('timetable') || s.contains('schedule'))
+    return Icons.calendar_month;
+  if (s.contains('student')) return Icons.school;
+  if (s.contains('teacher') || s.contains('staff')) return Icons.person;
+  if (s.contains('parent')) return Icons.family_restroom;
+  if (s.contains('serviceRequests')) return Icons.report;
+  if (s.contains('assignments') || s.contains('assignment')) return Icons.book;
+  if (s.contains('inventory') ||
+      s.contains('hostel') ||
+      s.contains('admission') ||
+      s.contains('serviceRequests') ||
+      s.contains('materials'))
+    return Icons.inventory_2;
+  return Icons.apps;
+}
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({
+    super.key,
+    required this.session,
+    required this.onLogout,
+    required this.onSession,
+  });
+  final Session session;
+  final VoidCallback onLogout;
+  final ValueChanged<Session> onSession;
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      CircleAvatar(
+        radius: 44,
+        backgroundColor: brand.withValues(alpha: .12),
+        child: Text(
+          session.name.isEmpty ? 'S' : session.name[0].toUpperCase(),
+          style: const TextStyle(fontSize: 32, color: brand),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        session.name,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      Text(
+        session.role,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.black54),
+      ),
+      const SizedBox(height: 24),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.school),
+          title: const Text('School'),
+          subtitle: Text(deepId(session.raw, ['schoolName']) ?? 'My School'),
+        ),
+      ),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.badge),
+          title: const Text('Role'),
+          subtitle: Text(session.role),
+        ),
+      ),
+      Card(
+        child: ListTile(
+          leading: const Icon(Icons.email),
+          title: const Text('Email'),
+          subtitle: Text(deepId(session.raw, ['email']) ?? '-'),
+        ),
+      ),
+      const SizedBox(height: 20),
+      OutlinedButton.icon(
+        onPressed: onLogout,
+        icon: const Icon(Icons.logout),
+        label: const Text('Sign out'),
+      ),
+    ],
+  );
+}
+
+List<dynamic> extractList(dynamic d) {
+  if (d is List) return d;
+  if (d is Map) {
+    for (final k in ['data', 'items', 'records', 'results', 'list']) {
+      if (d[k] is List) return d[k];
+    }
+    for (final v in d.values) {
+      if (v is List) return v;
+    }
+  }
+  return d == null ? [] : [d];
+}
+
+class ModuleScreen extends StatefulWidget {
+  const ModuleScreen({super.key, required this.session, required this.module});
+  final Session session;
+  final Map<String, dynamic> module;
+  @override
+  State<ModuleScreen> createState() => _ModuleState();
+}
+
+class _ModuleState extends State<ModuleScreen> {
+  bool loading = true;
+  String? error;
+  List<dynamic> items = [];
+  String query = '';
+  String get api => '${widget.module['api']}';
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final school = widget.session.schoolId;
+      final path = school.isEmpty ? '/${api}List' : '/${api}List/$school';
+      final d = await widget.session.api.call('GET', path);
+      items = extractList(d);
+    } catch (e) {
+      error = '$e'.replaceFirst('Exception: ', '');
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  Future<void> form([Map? existing]) async {
+    final fields = ((widget.module['fields'] as List?) ?? []);
+    final ctrls = <String, TextEditingController>{};
+    for (final f in fields)
+      ctrls['${f['name']}'] = TextEditingController(
+        text: existing == null ? '' : '${existing[f['name']] ?? ''}',
+      );
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.of(ctx).viewInsets.bottom + 16,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                existing == null
+                    ? 'Add ${widget.module['title']}'
+                    : 'Edit ${widget.module['title']}',
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              for (final f in fields)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child:
+                      (f['options'] is List &&
+                          (f['options'] as List).isNotEmpty)
+                      ? DropdownButtonFormField<String>(
+                          value: ctrls['${f['name']}']!.text.isEmpty
+                              ? null
+                              : ctrls['${f['name']}']!.text,
+                          decoration: InputDecoration(
+                            labelText: '${f['label'] ?? f['name']}',
+                          ),
+                          items: [
+                            for (final o in f['options'])
+                              DropdownMenuItem(value: '$o', child: Text('$o')),
+                          ],
+                          onChanged: (v) =>
+                              ctrls['${f['name']}']!.text = v ?? '',
+                        )
+                      : TextField(
+                          controller: ctrls['${f['name']}'],
+                          maxLines: f['type'] == 'textarea' ? 3 : 1,
+                          keyboardType:
+                              (f['type'] == 'number' || f['type'] == 'amount')
+                              ? TextInputType.number
+                              : TextInputType.text,
+                          decoration: InputDecoration(
+                            labelText:
+                                '${f['label'] ?? f['name']}${f['required'] == true ? ' *' : ''}',
+                            hintText:
+                                '${f['placeholder'] ?? (f['type'] == 'date' ? 'YYYY-MM-DD' : '')}',
+                          ),
+                        ),
+                ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(existing == null ? 'Create' : 'Save changes'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (ok != true) return;
+    final body = <String, dynamic>{};
+    for (final f in fields) {
+      final v = ctrls['${f['name']}']!.text.trim();
+      if (v.isNotEmpty) body['${f['name']}'] = num.tryParse(v) ?? v;
+    }
+    if (widget.session.schoolId.isNotEmpty)
+      body['school'] = widget.session.schoolId;
+    body['createdByRole'] = widget.session.role;
+    if (widget.session.userId.isNotEmpty)
+      body['createdBy'] = widget.session.userId;
+    try {
+      if (existing == null) {
+        await widget.session.api.call('POST', '/${api}Create', body);
+      } else {
+        await widget.session.api.call(
+          'PUT',
+          '/$api/${existing['_id'] ?? existing['id']}',
+          body,
+        );
+      }
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Saved')));
+      load();
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  Future<void> remove(Map item) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete record?'),
+        content: Text(titleOf(item)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await widget.session.api.call(
+        'DELETE',
+        '/$api/${item['_id'] ?? item['id']}',
+      );
+      load();
+    } catch (e) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  void detail(Map item) => showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => Padding(
+      padding: const EdgeInsets.all(16),
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(titleOf(item), style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            for (final e in item.entries)
+              if (!['__v'].contains(e.key))
+                ListTile(
+                  dense: true,
+                  title: Text('${e.key}'),
+                  subtitle: SelectableText(pretty(e.value)),
+                ),
+            Wrap(
+              spacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    form(item);
+                  },
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Edit'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.pop(context);
+                    remove(item);
+                  },
+                  icon: const Icon(Icons.delete),
+                  label: const Text('Delete'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final shown = items
+        .where((i) => query.isEmpty || pretty(i).toLowerCase().contains(query))
+        .toList();
+    final cols = ((widget.module['columns'] as List?) ?? []);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${widget.module['title']}'),
+        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: load)],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => form(),
+        icon: const Icon(Icons.add),
+        label: const Text('Add'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${widget.module['subtitle'] ?? ''}'),
+                Text(
+                  'API: GET /${api}List/{schoolId} • POST /${api}Create • PUT/DELETE /$api/{id}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search),
+                    hintText: 'Search records',
+                  ),
+                  onChanged: (v) => setState(() => query = v.toLowerCase()),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : error != null
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(error!, textAlign: TextAlign.center),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: load,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : shown.isEmpty
+                ? const Center(
+                    child: Text('No records found. Tap Add to create one.'),
+                  )
+                : RefreshIndicator(
+                    onRefresh: load,
+                    child: ListView.builder(
+                      itemCount: shown.length,
+                      itemBuilder: (_, i) {
+                        final item = shown[i] is Map
+                            ? shown[i] as Map
+                            : {'value': shown[i]};
+                        final sub = cols
+                            .map((c) => item[c])
+                            .where((v) => v != null && '$v'.isNotEmpty)
+                            .join(' • ');
+                        return Card(
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
+                          child: ListTile(
+                            leading: Icon(iconFor('${widget.module['title']}')),
+                            title: Text(titleOf(item)),
+                            subtitle: Text(
+                              sub.isEmpty
+                                  ? pretty(item).replaceAll('\n', ' ')
+                                  : sub,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => detail(item),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class FeatureScreen extends StatelessWidget {
+  const FeatureScreen({super.key, required this.session, required this.item});
+  final Session session;
+  final Map<String, dynamic> item;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('${item['name']}')),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        CircleAvatar(
+          radius: 40,
+          backgroundColor: brand.withValues(alpha: .12),
+          child: Icon(iconFor('${item['name']}'), size: 40, color: brand),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          '${item['name']}',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 12),
+        Text('${item['detail']}', textAlign: TextAlign.center),
+        const SizedBox(height: 24),
+        const Card(
+          child: ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text('Available in your school app'),
+            subtitle: Text(
+              'Open the related service from Home or More to view and manage records.',
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+// ---- End-user (Instikit-style) UI ----
+const brand = Color(0xFF8E1245);
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key, required this.onLogin});
+  final ValueChanged<Session> onLogin;
+  @override
+  State<LoginScreen> createState() => _Login2State();
+}
+
+class _Login2State extends State<LoginScreen> {
+  int page = 0;
+  String role = 'Admin';
+  bool busy = false;
+  String? error;
+  final form = GlobalKey<FormState>();
+  final email = TextEditingController(),
+      password = TextEditingController(),
+      roll = TextEditingController(),
+      studentName = TextEditingController(),
+      base = TextEditingController(text: defaultBase);
+  Future<void> login() async {
+    if (!form.currentState!.validate()) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final body = role == 'Student'
+          ? {
+              'rollNum': int.tryParse(roll.text.trim()) ?? roll.text.trim(),
+              'studentName': studentName.text.trim(),
+              'password': password.text,
+            }
+          : {'email': email.text.trim(), 'password': password.text};
+      final data = await Api(
+        base.text.trim(),
+        null,
+      ).call('POST', '/${role}Login', body);
+      if (data is Map &&
+          (data['message'] == 'User not found' ||
+              data['message'] == 'Invalid password' ||
+              '${data['message']}'.contains('not found')))
+        throw Exception('${data['message']}');
+      widget.onLogin(Session(role: role, base: base.text.trim(), raw: data));
+    } catch (e) {
+      if (mounted) setState(() => error = '$e'.replaceFirst('Exception: ', ''));
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final slides = [
+      (
+        Icons.school,
+        'Welcome to your school',
+        'Attendance, timetable, homework, fees and notices — all in one app.',
+      ),
+      (
+        Icons.family_restroom,
+        'For parents, teachers & students',
+        'Each role gets its own home, tasks, calendar and profile.',
+      ),
+      (
+        Icons.campaign,
+        'Never miss an update',
+        'Announcements, exams, leave, transport and payments at a glance.',
+      ),
+    ];
+    return Scaffold(
+      body: SafeArea(
+        child: page < 3
+            ? Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => setState(() => page = 3),
+                        child: const Text('Skip'),
+                      ),
+                    ),
+                    const Spacer(),
+                    CircleAvatar(
+                      radius: 56,
+                      backgroundColor: brand.withValues(alpha: .12),
+                      child: Icon(slides[page].$1, size: 56, color: brand),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      slides[page].$2,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      slides[page].$3,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.black54,
+                      ),
+                    ),
+                    const Spacer(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (int i = 0; i < 3; i++)
+                          Container(
+                            margin: const EdgeInsets.all(4),
+                            width: i == page ? 24 : 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: i == page ? brand : Colors.black26,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () => setState(() => page++),
+                        child: Text(page == 2 ? 'Get started' : 'Next'),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Form(
+                      key: form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const CircleAvatar(
+                            radius: 34,
+                            backgroundColor: brand,
+                            child: Text(
+                              'S',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            'Welcome Back',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const Text(
+                            'Sign in to your account to continue',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 20),
+                          Wrap(
+                            spacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              for (final r in [
+                                'Admin',
+                                'Teacher',
+                                'Student',
+                                'Parent',
+                              ])
+                                ChoiceChip(
+                                  label: Text(r),
+                                  selected: role == r,
+                                  onSelected: (_) => setState(() => role = r),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          if (role == 'Student') ...[
+                            TextFormField(
+                              controller: roll,
+                              keyboardType: TextInputType.number,
+                              decoration: const InputDecoration(
+                                labelText: 'Roll number',
+                              ),
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: studentName,
+                              decoration: const InputDecoration(
+                                labelText: 'Student name',
+                              ),
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
+                            ),
+                            const SizedBox(height: 12),
+                          ] else ...[
+                            TextFormField(
+                              controller: email,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Email or Username',
+                              ),
+                              validator: (v) => v == null || v.trim().isEmpty
+                                  ? 'Required'
+                                  : null,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          TextFormField(
+                            controller: password,
+                            obscureText: true,
+                            onFieldSubmitted: (_) => login(),
+                            decoration: const InputDecoration(
+                              labelText: 'Password',
+                            ),
+                            validator: (v) =>
+                                v == null || v.isEmpty ? 'Required' : null,
+                          ),
+                          if (error != null)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                error!,
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                            ),
+                          FilledButton(
+                            onPressed: busy ? null : login,
+                            child: busy
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : const Text('Sign In'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    RegisterScreen(base: base.text.trim()),
+                              ),
+                            ),
+                            child: const Text('Register a school (Admin)'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    super.key,
+    required this.session,
+    required this.onLogout,
+    required this.onSession,
+  });
+  final Session session;
+  final VoidCallback onLogout;
+  final ValueChanged<Session> onSession;
+  @override
+  State<HomeScreen> createState() => _Home2State();
+}
+
+class _Home2State extends State<HomeScreen> {
+  int tab = 0;
+  String query = '';
+  Map<String, int> counts = {};
+  bool loadingCounts = true;
+  @override
+  void initState() {
+    super.initState();
+    _counts();
+  }
+
+  Future<void> _counts() async {
+    for (final key in [
+      'assignments',
+      'leaves',
+      'serviceRequests',
+      'discussions',
+      'events',
+      'transport',
+      'materials',
+      'timetable',
+    ]) {
+      final m = modules[key];
+      if (m == null) continue;
+      try {
+        final d = await widget.session.api.call(
+          'GET',
+          '/${m['api']}List/${widget.session.schoolId}',
+        );
+        counts[key] = extractList(d).length;
+      } catch (_) {
+        counts[key] = 0;
+      }
+    }
+    if (mounted) setState(() => loadingCounts = false);
+  }
+
+  void openModule(String key) {
+    final m = modules[key];
+    if (m != null)
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ModuleScreen(
+            session: widget.session,
+            module: (m as Map).cast<String, dynamic>(),
+          ),
+        ),
+      );
+  }
+
+  void openFeature(Map item) {
+    final m = moduleFor('${item['path']} ${item['name']}');
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => m != null
+            ? ModuleScreen(session: widget.session, module: m)
+            : FeatureScreen(
+                session: widget.session,
+                item: item.cast<String, dynamic>(),
+              ),
+      ),
+    );
+  }
+
+  Widget quick(String label, IconData icon, String key, Color c) => InkWell(
+    onTap: () => openModule(key),
+    borderRadius: BorderRadius.circular(16),
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircleAvatar(
+              backgroundColor: c.withValues(alpha: .15),
+              child: Icon(icon, color: c),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            if (counts.containsKey(key))
+              Text(
+                loadingCounts ? '…' : '${counts[key]}',
+                style: const TextStyle(color: Colors.black54),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+  Widget home() {
+    final groups = ((features[widget.session.role] as List?) ?? []);
+    return RefreshIndicator(
+      onRefresh: _counts,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [brand, Color(0xFFC2185B)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: Colors.white24,
+                  child: Text(
+                    widget.session.name.isEmpty
+                        ? 'S'
+                        : widget.session.name[0].toUpperCase(),
+                    style: const TextStyle(color: Colors.white, fontSize: 22),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Hello, ${widget.session.name}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '${widget.session.role}${widget.session.guest ? ' • Guest preview' : ''}',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.notifications, color: Colors.white),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            decoration: const InputDecoration(
+              prefixIcon: Icon(Icons.search),
+              hintText: 'Search attendance, fees, homework…',
+            ),
+            onChanged: (v) => setState(() => query = v.toLowerCase()),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Quick actions',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: .82,
+            children: [
+              quick(
+                'Attendance',
+                Icons.event_available,
+                'transportAttendance',
+                Colors.green,
+              ),
+              quick(
+                'Timetable',
+                Icons.calendar_month,
+                'timetable',
+                Colors.blue,
+              ),
+              quick('Homework', Icons.book, 'assignments', Colors.orange),
+              quick(
+                'Fees & Services',
+                Icons.payments,
+                'serviceRequests',
+                Colors.purple,
+              ),
+              quick('Notices', Icons.campaign, 'discussions', Colors.red),
+              quick(
+                'Transport',
+                Icons.directions_bus,
+                'transport',
+                Colors.teal,
+              ),
+              quick('Library', Icons.menu_book, 'materials', Colors.brown),
+              quick('Leave', Icons.event_busy, 'leaves', Colors.indigo),
+            ],
+          ),
+          for (final g in groups) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+              child: Text(
+                '${g['title']}',
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            for (final item in (g['items'] as List).where(
+              (i) =>
+                  query.isEmpty ||
+                  '${i['name']} ${i['detail']}'.toLowerCase().contains(query),
+            ))
+              Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: brand.withValues(alpha: .1),
+                    child: Icon(iconFor('${item['name']}'), color: brand),
+                  ),
+                  title: Text('${item['name']}'),
+                  subtitle: Text('${item['detail']}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openFeature(item),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget simpleList(String title, List<String> keys) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      Text(
+        title,
+        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 12),
+      for (final k in keys)
+        if (modules[k] != null)
+          Card(
+            child: ListTile(
+              leading: Icon(iconFor('${modules[k]['title']}'), color: brand),
+              title: Text('${modules[k]['title']}'),
+              subtitle: Text('${modules[k]['subtitle'] ?? ''}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => openModule(k),
+            ),
+          ),
+    ],
+  );
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      home(),
+      simpleList('Calendar & exams', [
+        'timetable',
+        'leaves',
+        'assignments',
+        'events',
+        'discussions',
+      ]),
+      simpleList('Tasks', [
+        'assignments',
+        'assignment',
+        'leaves',
+        'serviceRequests',
+        'materials',
+        'serviceRequests',
+      ]),
+      simpleList('More services', modules.keys.map((e) => '$e').toList()),
+      ProfileScreen(
+        session: widget.session,
+        onLogout: widget.onLogout,
+        onSession: widget.onSession,
+      ),
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('School • ${widget.session.role}'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications),
+            onPressed: () => openModule('discussions'),
+          ),
+        ],
+      ),
+      body: pages[tab],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month),
+            label: 'Calendar',
+          ),
+          NavigationDestination(icon: Icon(Icons.task), label: 'Tasks'),
+          NavigationDestination(icon: Icon(Icons.grid_view), label: 'More'),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+}
