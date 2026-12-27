@@ -120,3 +120,9 @@ Test data created: Test Class Dec27 (mobile, id 6b314ee776187600255c8628) in Nic
 | /StudentOverview/:id | API | GET invalid/dummy | Fail HTTP 404 | See pending deploy/validation | Same backend |
 
 Pending: deploy frontend build to school.nicknameinfotech.com via hPanel (no hPanel/VPS credentials in browser), deploy backend ParentLogin/Timesheet/DiscussionReply/AssignmentSubmit/Grade/ChatContacts/DashboardSummary/StudentOverview (404 live, code in repo), fix 500 validation responses to 400, create teacher/student/parent demo logins and retest, push GitHub after review.
+\n## Night update 23:27 IST\n- Backend validationStatus middleware added locally (validation/cast/duplicate -> 400), syntax OK; backend commit 3d09d4e local, push denied 403 token scope for School_manageent repo.
+- Main pushed: d3fd2f6 feat modern mobile/web UI, core modules, E2E report.
+- Packages: school-frontend-build-dec27.zip (3.1M), school-backend-dec27.zip (594K), deploy/DEPLOY_DEC27.md.
+- Demo data: Test Teacher Dec27 testteacher.dec27@example.com id 6b31515476187600255c8639; Test Student Dec27 roll 27 id 6b3150ed76187600255c862f; parent Test Parent Dec27 testparent.dec27@example.com on student record. Demo password Test@12345.
+- API login retest: TeacherLogin 200 Pass, StudentLogin 200 Pass, ParentLogin 404 Fail live (deploy pending), AdminLogin invalid 200 User not found Pass.
+- Workflows were untracked, now committed; trigger after push.

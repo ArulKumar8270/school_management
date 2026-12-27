@@ -1,0 +1,23 @@
+name: Deploy backend to Hostinger VPS (manual only)
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: SSH deploy backend submodule on VPS
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          port: ${{ secrets.VPS_PORT }}
+          script: |
+            set -e
+            cd ${{ secrets.VPS_APP_DIR }}
+            git pull origin main
+            git submodule update --init --recursive
+            cd School_manageent
+            npm install --omit=dev --no-audit --no-fund
+            pm2 startOrRestart ../deploy/ecosystem.config.js --update-env
+            pm2 save
