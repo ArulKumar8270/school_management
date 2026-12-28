@@ -1,9 +1,12 @@
 {
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
   "customizations": {
     "codespaces": {
       "repositories": {
         "ArulKumar8270/School_manageent": {
-          "permissions": { "contents": "write" }
+          "permissions": {
+            "contents": "write"
+          }
         }
       }
     }
