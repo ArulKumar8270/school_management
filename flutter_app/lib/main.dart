@@ -126,10 +126,12 @@ class Api {
       };
     } on TimeoutException {
       throw Exception(
-        'Request timed out. Check the API base URL and connection.',
+        'Request timed out. Please check your connection and try again.',
       );
     } catch (e) {
-      throw Exception('Network error: $e');
+      throw Exception(
+        'No internet connection. Please check your network and try again.',
+      );
     }
     dynamic data;
     try {
@@ -141,7 +143,7 @@ class Api {
       final msg = data is Map
           ? (data['message'] ?? data['error'] ?? 'Request failed')
           : 'Request failed';
-      throw Exception('$msg (HTTP ${r.statusCode})');
+      throw Exception(cleanApiMessage(msg.toString()));
     }
     return data;
   }
@@ -495,6 +497,23 @@ bool isHiddenKey(String k) =>
     k == 'admin' ||
     k == 'createdAt' ||
     k == 'updatedAt';
+String cleanApiMessage(String msg) {
+  final m = msg.toLowerCase();
+  if (m.contains('cast to objectid') ||
+      m.contains('objectid') ||
+      m.contains('value "null"') ||
+      m.contains("value 'null'")) {
+    return 'This record could not be saved. Please refresh and try again.';
+  }
+  if (m.contains('failed host lookup') ||
+      m.contains('socketexception') ||
+      m.contains('network is unreachable') ||
+      m.contains('connection refused')) {
+    return 'No internet connection. Please check your network and try again.';
+  }
+  return msg.replaceAll(RegExp(r'\s*\(HTTP \d+\)'), '');
+}
+
 String friendlyError(dynamic e) {
   var t = '$e'.replaceAll('Exception: ', '').trim();
   final m = RegExp(r'^(\d{3})[: ]+(.*)$').firstMatch(t);
@@ -751,7 +770,7 @@ Future<Map<String, dynamic>> enrichBody(
   }
   out.putIfAbsent(
     'applicantRole',
-    () => session.role == 'Admin' ? 'teacher' : session.role.toLowerCase(),
+    () => session.role == 'Admin' ? 'Teacher' : session.role,
   );
   out.putIfAbsent('applicantId', () => session.userId);
   out['user'] = session.userId;
@@ -823,6 +842,7 @@ Future<Map<String, dynamic>> enrichBody(
   }
   if (out.containsKey('examName') && '${out['examName']}'.isEmpty)
     out['examName'] = 'Exam';
+  out.removeWhere((k, v) => v == null || v == 'null');
   return out;
 }
 

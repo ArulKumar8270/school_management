@@ -97,3 +97,10 @@ Backend limitations (no app-side route exists):
 - flutter analyze: no errors (info lints only). flutter test: pass. flutter build web --release: pass.
 - Mobile test: https://shiny-system-746xxjvwjq9fwxxp-8080.app.github.dev/mobile.html (390x844)
 - APK: app-release.apk 18.6 MB, arm64 release, served at https://shiny-system-746xxjvwjq9fwxxp-8080.app.github.dev/school-management.apk (HTTP 200, 18593383 bytes verified locally).
+
+## APK network fix 28 Dec
+
+- AndroidManifest now declares INTERNET and ACCESS_NETWORK_STATE (verified in the built APK with aapt dump permissions). This fixes login/register "Failed host lookup" in the APK.
+- Network failures now show "No internet connection. Please check your network and try again."; ObjectId/null backend errors show a friendly refresh message; null payload values are stripped before submit; delete is guarded when a record has no id.
+- Classes list verified in mobile view showing class names (test, Test Class Dec27), not "Record".
+- Rebuilt APK 18.6 MB served on public port 8080: /school-management.apk (HTTP 200, 18593451 bytes).
