@@ -27,22 +27,49 @@ String pretty(dynamic v) {
 
 String titleOf(Map m) {
   for (final k in [
-    'sclassName','subName','name',
+    'name',
     'title',
     'studentName',
     'teacherName',
     'subjectName',
+    'subName',
+    'sclassName',
     'route',
     'vehicle',
     'text',
     'type',
     'status',
-    '_id',
-    'id',
   ]) {
-    if (m[k] != null && '${m[k]}'.isNotEmpty) return '${m[k]}';
+    final v = m[k];
+    if (v is Map) {
+      final n = v['name'] ?? v['title'] ?? v['sclassName'];
+      if (n != null && '$n'.isNotEmpty) return '$n';
+    }
+    if (v != null && v is! List && '$v'.isNotEmpty) return '$v';
   }
   return 'Record';
+}
+
+String recordSub(Map m) {
+  final bits = <String>[];
+  for (final k in [
+    'rollNum',
+    'email',
+    'sclassName',
+    'subjectName',
+    'teacherName',
+    'date',
+    'status',
+    'amount',
+    'phone',
+  ]) {
+    var v = m[k];
+    if (v is Map) v = v['name'] ?? v['sclassName'];
+    if (v != null && '$v'.isNotEmpty && '$v' != titleOf(m))
+      bits.add(k == 'rollNum' ? 'Roll $v' : '$v');
+    if (bits.length == 2) break;
+  }
+  return bits.join('  •  ');
 }
 
 String? deepId(dynamic v, List<String> keys) {
@@ -204,20 +231,120 @@ class _SchoolAppState extends State<SchoolApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF8E1245), primary: const Color(0xFF8E1245), secondary: const Color(0xFFF59E0B), surface: Colors.white),
-        scaffoldBackgroundColor: const Color(0xFFFFF7F5),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF8E1245), foregroundColor: Colors.white, elevation: 0, centerTitle: false, titleTextStyle: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
-        cardTheme: CardThemeData(color: Colors.white, elevation: 2, shadowColor: const Color(0x228E1245), margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFF3D9E2)))),
-        listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 6), iconColor: Color(0xFF8E1245)),
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15), border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE8CBD6))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFFE8CBD6))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: const BorderSide(color: Color(0xFF8E1245), width: 2))),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8E1245), foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFF8E1245), side: const BorderSide(color: Color(0xFF8E1245)), minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)))),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Color(0xFF8E1245), foregroundColor: Colors.white, elevation: 4),
-        navigationBarTheme: NavigationBarThemeData(backgroundColor: Colors.white, elevation: 8, height: 72, indicatorColor: const Color(0xFFFCE7EF), labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))),
-        chipTheme: ChipThemeData(backgroundColor: const Color(0xFFFCE7EF), side: BorderSide.none, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
-        snackBarTheme: SnackBarThemeData(backgroundColor: const Color(0xFF3B1224), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF5B4DFF),
+          primary: const Color(0xFF5B4DFF),
+          secondary: const Color(0xFF00B8A9),
+          surface: Colors.white,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF6F7FB),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF5B4DFF),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        cardTheme: CardThemeData(
+          color: Colors.white,
+          elevation: 2,
+          shadowColor: const Color(0x225B4DFF),
+          margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFFDFF7F3)),
+          ),
+        ),
+        listTileTheme: const ListTileThemeData(
+          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          iconColor: Color(0xFF5B4DFF),
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 15,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE8CBD6)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFFE8CBD6)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: Color(0xFF5B4DFF), width: 2),
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF5B4DFF),
+            foregroundColor: Colors.white,
+            minimumSize: const Size.fromHeight(52),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFF5B4DFF),
+            side: const BorderSide(color: Color(0xFF5B4DFF)),
+            minimumSize: const Size.fromHeight(48),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF5B4DFF),
+          foregroundColor: Colors.white,
+          elevation: 4,
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Colors.white,
+          elevation: 8,
+          height: 72,
+          indicatorColor: const Color(0xFFECEBFF),
+          labelTextStyle: WidgetStateProperty.all(
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ),
+        chipTheme: ChipThemeData(
+          backgroundColor: const Color(0xFFECEBFF),
+          side: BorderSide.none,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: const Color(0xFF17142B),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
       ),
-      builder: (context, child) => ColoredBox(color: const Color(0xFF2A0A18), child: Align(child: SizedBox(width: 480, child: ClipRect(child: child ?? const SizedBox())))),
+      builder: (context, child) => ColoredBox(
+        color: const Color(0xFF12101F),
+        child: Align(
+          child: SizedBox(
+            width: 480,
+            child: ClipRect(child: child ?? const SizedBox()),
+          ),
+        ),
+      ),
       home: loading
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : session == null
@@ -441,7 +568,10 @@ class _ModuleState extends State<ModuleScreen> {
     load();
   }
 
-  String pathFor(String key,String fallback,{String id=''}) => (widget.module[key] as String? ?? fallback).replaceAll('{schoolId}',widget.session.schoolId).replaceAll('{id}',id);
+  String pathFor(String key, String fallback, {String id = ''}) =>
+      (widget.module[key] as String? ?? fallback)
+          .replaceAll('{schoolId}', widget.session.schoolId)
+          .replaceAll('{id}', id);
   Future<void> load() async {
     setState(() {
       loading = true;
@@ -449,7 +579,10 @@ class _ModuleState extends State<ModuleScreen> {
     });
     try {
       final school = widget.session.schoolId;
-      final path = pathFor('listPath', school.isEmpty ? '/${api}List' : '/${api}List/$school');
+      final path = pathFor(
+        'listPath',
+        school.isEmpty ? '/${api}List' : '/${api}List/$school',
+      );
       final d = await widget.session.api.call('GET', path);
       items = extractList(d);
     } catch (e) {
@@ -538,17 +671,29 @@ class _ModuleState extends State<ModuleScreen> {
       if (v.isNotEmpty) body['${f['name']}'] = num.tryParse(v) ?? v;
     }
     if (widget.session.schoolId.isNotEmpty)
-      body['school'] = widget.session.schoolId; body['adminID']=widget.session.schoolId; body['schoolId']=widget.session.schoolId; body['adminID'] = widget.session.schoolId; body['schoolId'] = widget.session.schoolId;
+      body['school'] = widget.session.schoolId;
+    body['adminID'] = widget.session.schoolId;
+    body['schoolId'] = widget.session.schoolId;
+    body['adminID'] = widget.session.schoolId;
+    body['schoolId'] = widget.session.schoolId;
     body['createdByRole'] = widget.session.role;
     if (widget.session.userId.isNotEmpty)
       body['createdBy'] = widget.session.userId;
     try {
       if (existing == null) {
-        await widget.session.api.call('POST', pathFor('createPath','/${api}Create'), body);
+        await widget.session.api.call(
+          'POST',
+          pathFor('createPath', '/${api}Create'),
+          body,
+        );
       } else {
         await widget.session.api.call(
           'PUT',
-          pathFor('updatePath','/$api/${existing['_id'] ?? existing['id']}',id:'${existing['_id'] ?? existing['id']}'),
+          pathFor(
+            'updatePath',
+            '/$api/${existing['_id'] ?? existing['id']}',
+            id: '${existing['_id'] ?? existing['id']}',
+          ),
           body,
         );
       }
@@ -585,7 +730,11 @@ class _ModuleState extends State<ModuleScreen> {
     try {
       await widget.session.api.call(
         'DELETE',
-        pathFor('deletePath','/$api/${item['_id'] ?? item['id']}',id:'${item['_id'] ?? item['id']}'),
+        pathFor(
+          'deletePath',
+          '/$api/${item['_id'] ?? item['id']}',
+          id: '${item['_id'] ?? item['id']}',
+        ),
       );
       load();
     } catch (e) {
@@ -662,7 +811,9 @@ class _ModuleState extends State<ModuleScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Tap a record to edit, or Add to create a new one.', style: Theme.of(context).textTheme.bodySmall,
+                Text(
+                  'Tap a record to edit, or Add to create a new one.',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -720,9 +871,7 @@ class _ModuleState extends State<ModuleScreen> {
                             leading: Icon(iconFor('${widget.module['title']}')),
                             title: Text(titleOf(item)),
                             subtitle: Text(
-                              sub.isEmpty
-                                  ? pretty(item).replaceAll('\n', ' ')
-                                  : sub,
+                              sub.isEmpty ? recordSub(item) : sub,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -779,7 +928,7 @@ class FeatureScreen extends StatelessWidget {
 }
 
 // ---- End-user (Instikit-style) UI ----
-const brand = Color(0xFF8E1245);
+const brand = Color(0xFF5B4DFF);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, required this.onLogin});
@@ -1051,6 +1200,151 @@ class _Login2State extends State<LoginScreen> {
   }
 }
 
+Widget appDrawer(
+  BuildContext context,
+  Session session,
+  void Function(Map) openFeature,
+  void Function(String) openModule,
+  void Function(int) goTab,
+  VoidCallback onLogout,
+) {
+  final groups = (features[session.role] as List? ?? []);
+  return Drawer(
+    width: 300,
+    child: SafeArea(
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [brand, Color(0xFF7C6CFF), Color(0xFF00B8A9)],
+              ),
+              borderRadius: BorderRadius.only(bottomRight: Radius.circular(28)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: Colors.white,
+                  child: Text(
+                    session.name.isEmpty ? 'S' : session.name[0].toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: brand,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  session.name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  '${session.role} \u2022 ${session.raw['email'] ?? ''}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.home_rounded, color: brand),
+                  title: const Text('Dashboard'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    goTab(0);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(
+                    Icons.calendar_month_rounded,
+                    color: brand,
+                  ),
+                  title: const Text('Calendar'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    goTab(1);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.task_alt_rounded, color: brand),
+                  title: const Text('Tasks'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    goTab(2);
+                  },
+                ),
+                const Divider(),
+                for (final g in groups) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 6),
+                    child: Text(
+                      '${g['title']}'.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                        color: Colors.black45,
+                      ),
+                    ),
+                  ),
+                  for (final item in (g['items'] as List? ?? []))
+                    ListTile(
+                      dense: true,
+                      leading: Icon(iconFor('${item['icon']}'), color: brand),
+                      title: Text('${item['name']}'),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: Colors.black26,
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        openFeature(Map.from(item));
+                      },
+                    ),
+                ],
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.person_rounded, color: brand),
+                  title: const Text('Profile'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    goTab(4);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.logout_rounded, color: Colors.red),
+                  title: const Text('Logout'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onLogout();
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
@@ -1136,7 +1430,7 @@ class _Home2State extends State<HomeScreen> {
     borderRadius: BorderRadius.circular(16),
     child: Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(10),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1148,7 +1442,9 @@ class _Home2State extends State<HomeScreen> {
             Text(
               label,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
             ),
             if (counts.containsKey(key))
               Text(
@@ -1171,7 +1467,7 @@ class _Home2State extends State<HomeScreen> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [brand, Color(0xFFC2185B)],
+                colors: [brand, Color(0xFF5B4DFF)],
               ),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -1228,30 +1524,30 @@ class _Home2State extends State<HomeScreen> {
             crossAxisCount: 4,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: .82,
+            childAspectRatio: .72,
             children: [
               quick(
-                'Attendance',
+                'Attend.',
                 Icons.event_available,
-                'transportAttendance',
+                'attendance',
                 Colors.green,
               ),
               quick(
-                'Timetable',
+                'Time',
                 Icons.calendar_month,
                 'timetable',
                 Colors.blue,
               ),
-              quick('Homework', Icons.book, 'assignments', Colors.orange),
+              quick('Homew.', Icons.book, 'assignments', Colors.orange),
               quick(
                 'Fees & Services',
                 Icons.payments,
                 'serviceRequests',
                 Colors.purple,
               ),
-              quick('Notices', Icons.campaign, 'discussions', Colors.red),
+              quick('Notice', Icons.campaign, 'notices', Colors.red),
               quick(
-                'Transport',
+                'Transp.',
                 Icons.directions_bus,
                 'transport',
                 Colors.teal,
@@ -1328,11 +1624,9 @@ class _Home2State extends State<HomeScreen> {
       ]),
       simpleList('Tasks', [
         'assignments',
-        'assignment',
         'leaves',
         'serviceRequests',
         'materials',
-        'serviceRequests',
       ]),
       simpleList('More services', modules.keys.map((e) => '$e').toList()),
       ProfileScreen(
@@ -1342,12 +1636,20 @@ class _Home2State extends State<HomeScreen> {
       ),
     ];
     return Scaffold(
+      drawer: appDrawer(
+        context,
+        widget.session,
+        openFeature,
+        openModule,
+        (i) => setState(() => tab = i),
+        widget.onLogout,
+      ),
       appBar: AppBar(
         title: Text('School • ${widget.session.role}'),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications),
-            onPressed: () => openModule('discussions'),
+            onPressed: () => openModule('notices'),
           ),
         ],
       ),
