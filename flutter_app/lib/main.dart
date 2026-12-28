@@ -18,13 +18,6 @@ Map<String, dynamic> get features =>
     (catalog['features'] as Map).cast<String, dynamic>();
 List<dynamic> get routes => catalog['routes'] as List<dynamic>;
 
-String pretty(dynamic v) {
-  if (v == null) return '';
-  if (v is Map || v is List)
-    return const JsonEncoder.withIndent('  ').convert(v);
-  return '$v';
-}
-
 String titleOf(Map m) {
   for (final k in [
     'name',
@@ -358,6 +351,173 @@ class _SchoolAppState extends State<SchoolApp> {
   }
 }
 
+String prettyLabel(String k) => k
+    .replaceAllMapped(RegExp(r'([a-z])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+    .replaceAll('_', ' ')
+    .split(' ')
+    .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+    .join(' ');
+bool isDateField(Map f) {
+  final t = '${f['type'] ?? ''}'.toLowerCase();
+  final n = '${f['name'] ?? ''} ${f['label'] ?? ''}'.toLowerCase();
+  return t == 'date' ||
+      n.contains('date') ||
+      n.contains('dob') ||
+      n.contains('birth') ||
+      n.contains('deadline') ||
+      n.contains('expiry');
+}
+
+Future<void> pickDateInto(BuildContext context, TextEditingController c) async {
+  final now = DateTime.now();
+  final initial = DateTime.tryParse(c.text) ?? now;
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: DateTime(1950),
+    lastDate: DateTime(now.year + 10),
+    helpText: 'Select date',
+  );
+  if (picked != null) {
+    c.text =
+        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+  }
+}
+
+Widget authHeader(String title, String subtitle, IconData icon) => Container(
+  width: double.infinity,
+  padding: const EdgeInsets.fromLTRB(22, 26, 22, 24),
+  decoration: BoxDecoration(
+    gradient: const LinearGradient(
+      colors: [brand, Color(0xFF7C6CFF), Color(0xFF00B8A9)],
+    ),
+    borderRadius: BorderRadius.circular(28),
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      CircleAvatar(
+        radius: 26,
+        backgroundColor: Colors.white,
+        child: Icon(icon, color: brand, size: 28),
+      ),
+      const SizedBox(height: 16),
+      Text(
+        title,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        subtitle,
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 14,
+          height: 1.35,
+        ),
+      ),
+    ],
+  ),
+);
+Widget roleGrid(String role, void Function(String) onChanged) {
+  const roles = [
+    ('Admin', Icons.admin_panel_settings_rounded),
+    ('Teacher', Icons.co_present_rounded),
+    ('Student', Icons.school_rounded),
+    ('Parent', Icons.family_restroom_rounded),
+  ];
+  return GridView.count(
+    crossAxisCount: 2,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    mainAxisSpacing: 10,
+    crossAxisSpacing: 10,
+    childAspectRatio: 2.7,
+    children: [
+      for (final r in roles)
+        InkWell(
+          onTap: () => onChanged(r.$1),
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: role == r.$1 ? brand : Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: role == r.$1 ? brand : const Color(0xFFE3E6F5),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  r.$2,
+                  size: 19,
+                  color: role == r.$1 ? Colors.white : brand,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    r.$1,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: role == r.$1 ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+String pretty(dynamic v) {
+  if (v == null) return '';
+  if (v is Map || v is List)
+    return const JsonEncoder.withIndent('  ').convert(v);
+  return '$v';
+}
+
+bool isHiddenKey(String k) =>
+    k == '_id' ||
+    k == 'id' ||
+    k == '__v' ||
+    k == 'password' ||
+    k.toLowerCase().endsWith('id') ||
+    k == 'school' ||
+    k == 'admin' ||
+    k == 'createdAt' ||
+    k == 'updatedAt';
+String friendlyError(dynamic e) {
+  var t = '$e'.replaceAll('Exception: ', '').trim();
+  final m = RegExp(r'^(\d{3})[: ]+(.*)$').firstMatch(t);
+  if (m != null) {
+    final c = m.group(1);
+    t = m.group(2)!.trim();
+    if (t.isEmpty ||
+        t.toLowerCase().contains('cast to objectid') ||
+        t.toLowerCase().contains('validation failed'))
+      return 'Please check the form details and try again.';
+    if (c == '401' || c == '403')
+      return 'Your session has expired. Please sign in again.';
+    if (c == '404')
+      return 'This feature is not available yet. Please try again later.';
+    if (c == '500')
+      return 'Something went wrong on the server. Please try again.';
+    return t;
+  }
+  if (t.toLowerCase().contains('network') || t.toLowerCase().contains('socket'))
+    return 'No internet connection. Please check your network and try again.';
+  return t.isEmpty ? 'Something went wrong. Please try again.' : t;
+}
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.base});
   final String base;
@@ -387,24 +547,42 @@ class _RegisterState extends State<RegisterScreen> {
             : 'Registered. Please sign in.',
       );
     } catch (e) {
-      setState(() => msg = '$e');
+      setState(() => msg = friendlyError(e));
     }
     setState(() => busy = false);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Register school')),
+    appBar: AppBar(title: const Text('Register your school')),
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        authHeader(
+          'Create school account',
+          'Set up your school and start managing everything in one place.',
+          Icons.school_rounded,
+        ),
+        const SizedBox(height: 22),
         for (final e in c.entries)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: TextField(
               controller: e.value,
               obscureText: e.key == 'password',
-              decoration: InputDecoration(labelText: e.key),
+              decoration: InputDecoration(
+                labelText: prettyLabel(e.key),
+                hintText: 'Enter ${prettyLabel(e.key).toLowerCase()}',
+                prefixIcon: Icon(
+                  e.key == 'email'
+                      ? Icons.email_outlined
+                      : e.key == 'password'
+                      ? Icons.lock_outline_rounded
+                      : e.key == 'schoolName'
+                      ? Icons.apartment_rounded
+                      : Icons.person_outline_rounded,
+                ),
+              ),
             ),
           ),
         if (msg != null) Text(msg!),
@@ -548,6 +726,106 @@ List<dynamic> extractList(dynamic d) {
   return d == null ? [] : [d];
 }
 
+Future<Map<String, dynamic>> enrichBody(
+  Map<String, dynamic> body,
+  Session session,
+) async {
+  final out = Map<String, dynamic>.from(body);
+  out['school'] = session.schoolId;
+  out['schoolId'] = session.schoolId;
+  out['adminId'] = session.schoolId;
+  out.putIfAbsent('ownerRole', () => session.role);
+  out.putIfAbsent('ownerId', () => session.userId);
+  out.putIfAbsent('fromRole', () => session.role);
+  out.putIfAbsent('fromId', () => session.userId);
+  out['adminID'] = session.schoolId;
+  if (out.containsKey('subName')) {
+    out['subjects'] = [
+      {
+        'subName': out['subName'],
+        'subCode': out['subCode'] ?? '',
+        'sessions': int.tryParse('${out['sessions'] ?? ''}') ?? 1,
+      },
+    ];
+    out['sclassName'] = '';
+  }
+  out.putIfAbsent(
+    'applicantRole',
+    () => session.role == 'Admin' ? 'teacher' : session.role.toLowerCase(),
+  );
+  out.putIfAbsent('applicantId', () => session.userId);
+  out['user'] = session.userId;
+  out.putIfAbsent('paymentMethod', () => 'Cash');
+  if ((out['examName'] ?? '').toString().isEmpty)
+    out['examName'] = out['name'] ?? out['title'] ?? 'Exam';
+  out.putIfAbsent('uploadedBy', () => session.userId);
+  out.putIfAbsent(
+    'date',
+    () => DateTime.now().toIso8601String().substring(0, 10),
+  );
+  bool isId(dynamic v) => v is String && RegExp(r'^[a-f0-9]{24}$').hasMatch(v);
+  Future<String?> firstId(String path) async {
+    try {
+      final r = await session.api.call('GET', path);
+      final list = r is List
+          ? r
+          : (r is Map && r['data'] is List ? r['data'] as List : []);
+      if (list.isNotEmpty && list.first is Map) return '${list.first['_id']}';
+    } catch (_) {}
+    return null;
+  }
+
+  final refs = <String, String?>{};
+  Future<String?> ref(String kind) async {
+    if (refs.containsKey(kind)) return refs[kind];
+    final paths = {
+      'class': '/SclassList/${session.schoolId}',
+      'subject': '/AllSubjects/${session.schoolId}',
+      'teacher': '/TeacherList/${session.schoolId}',
+      'student': '/StudentList/${session.schoolId}',
+      'route': '/TransportRouteList/${session.schoolId}',
+    };
+    // student/teacher list paths fall back via catalog modules below if needed
+    var id = await firstId(paths[kind]!);
+    if (id == null && kind == 'student')
+      id = await firstId('/Students/${session.schoolId}');
+    if (id == null && kind == 'teacher')
+      id = await firstId('/Teachers/${session.schoolId}');
+    refs[kind] = id;
+    return id;
+  }
+
+  for (final k in out.keys.toList()) {
+    final lk = k.toLowerCase();
+    if (isId(out[k])) continue;
+    String? kind;
+    if (lk.contains('sclass') || lk == 'class' || lk.contains('classname'))
+      kind = 'class';
+    else if (lk.contains('subject'))
+      kind = 'subject';
+    else if (lk.contains('teacher'))
+      kind = 'teacher';
+    else if (lk.contains('student'))
+      kind = 'student';
+    else if (lk == 'route' || lk.contains('routeid'))
+      kind = 'route';
+    else if (lk == 'user' || lk.endsWith('by') || lk.endsWith('id')) {
+      out[k] = session.userId;
+      continue;
+    }
+    if (kind != null) {
+      final id = await ref(kind);
+      if (id != null)
+        out[k] = id;
+      else
+        out.remove(k);
+    }
+  }
+  if (out.containsKey('examName') && '${out['examName']}'.isEmpty)
+    out['examName'] = 'Exam';
+  return out;
+}
+
 class ModuleScreen extends StatefulWidget {
   const ModuleScreen({super.key, required this.session, required this.module});
   final Session session;
@@ -631,7 +909,12 @@ class _ModuleState extends State<ModuleScreen> {
                               ? null
                               : ctrls['${f['name']}']!.text,
                           decoration: InputDecoration(
-                            labelText: '${f['label'] ?? f['name']}',
+                            labelText: prettyLabel(
+                              '${f['label'] ?? f['name']}',
+                            ),
+                            suffixIcon: isDateField(f)
+                                ? const Icon(Icons.calendar_month_rounded)
+                                : null,
                           ),
                           items: [
                             for (final o in f['options'])
@@ -643,6 +926,10 @@ class _ModuleState extends State<ModuleScreen> {
                       : TextField(
                           controller: ctrls['${f['name']}'],
                           maxLines: f['type'] == 'textarea' ? 3 : 1,
+                          readOnly: isDateField(f),
+                          onTap: isDateField(f)
+                              ? () => pickDateInto(ctx, ctrls['${f['name']}']!)
+                              : null,
                           keyboardType:
                               (f['type'] == 'number' || f['type'] == 'amount')
                               ? TextInputType.number
@@ -651,7 +938,7 @@ class _ModuleState extends State<ModuleScreen> {
                             labelText:
                                 '${f['label'] ?? f['name']}${f['required'] == true ? ' *' : ''}',
                             hintText:
-                                '${f['placeholder'] ?? (f['type'] == 'date' ? 'YYYY-MM-DD' : '')}',
+                                '${f['placeholder'] ?? (f['type'] == 'date' ? 'Select date' : '')}',
                           ),
                         ),
                 ),
@@ -679,6 +966,7 @@ class _ModuleState extends State<ModuleScreen> {
     body['createdByRole'] = widget.session.role;
     if (widget.session.userId.isNotEmpty)
       body['createdBy'] = widget.session.userId;
+    body.addAll(await enrichBody(body, widget.session));
     try {
       if (existing == null) {
         await widget.session.api.call(
@@ -704,7 +992,7 @@ class _ModuleState extends State<ModuleScreen> {
     } catch (e) {
       if (mounted)
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 
@@ -740,7 +1028,7 @@ class _ModuleState extends State<ModuleScreen> {
     } catch (e) {
       if (mounted)
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$e')));
+            .showSnackBar(SnackBar(content: Text(friendlyError(e))));
     }
   }
 
@@ -759,7 +1047,7 @@ class _ModuleState extends State<ModuleScreen> {
               if (!['__v'].contains(e.key))
                 ListTile(
                   dense: true,
-                  title: Text('${e.key}'),
+                  title: Text(prettyLabel(e.key)),
                   subtitle: SelectableText(pretty(e.value)),
                 ),
             Wrap(
@@ -1064,7 +1352,7 @@ class _Login2State extends State<LoginScreen> {
               )
             : Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 460),
                     child: Form(
@@ -1085,7 +1373,13 @@ class _Login2State extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          authHeader(
+                            'Welcome back',
+                            'Sign in to continue to your school dashboard.',
+                            Icons.school_rounded,
+                          ),
+                          const SizedBox(height: 22),
+                          Text(
                             'Welcome Back',
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -1098,23 +1392,7 @@ class _Login2State extends State<LoginScreen> {
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 20),
-                          Wrap(
-                            spacing: 8,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              for (final r in [
-                                'Admin',
-                                'Teacher',
-                                'Student',
-                                'Parent',
-                              ])
-                                ChoiceChip(
-                                  label: Text(r),
-                                  selected: role == r,
-                                  onSelected: (_) => setState(() => role = r),
-                                ),
-                            ],
-                          ),
+                          roleGrid(role, (r) => setState(() => role = r)),
                           const SizedBox(height: 16),
                           if (role == 'Student') ...[
                             TextFormField(
@@ -1532,12 +1810,7 @@ class _Home2State extends State<HomeScreen> {
                 'attendance',
                 Colors.green,
               ),
-              quick(
-                'Time',
-                Icons.calendar_month,
-                'timetable',
-                Colors.blue,
-              ),
+              quick('Time', Icons.calendar_month, 'timetable', Colors.blue),
               quick('Homew.', Icons.book, 'assignments', Colors.orange),
               quick(
                 'Fees & Services',
@@ -1546,12 +1819,7 @@ class _Home2State extends State<HomeScreen> {
                 Colors.purple,
               ),
               quick('Notice', Icons.campaign, 'notices', Colors.red),
-              quick(
-                'Transp.',
-                Icons.directions_bus,
-                'transport',
-                Colors.teal,
-              ),
+              quick('Transp.', Icons.directions_bus, 'transport', Colors.teal),
               quick('Library', Icons.menu_book, 'materials', Colors.brown),
               quick('Leave', Icons.event_busy, 'leaves', Colors.indigo),
             ],
