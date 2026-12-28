@@ -37,12 +37,12 @@ const StudentProfile = () => {
             📄 Personal Information
           </Typography>
           <Grid container spacing={2}>
-            <InfoItem label="📅 Date of Birth" value="January 1, 2000" />
-            <InfoItem label="👤 Gender" value="Male" />
-            <InfoItem label="📧 Email" value="john.doe@example.com" />
-            <InfoItem label="📞 Phone" value="(123) 456-7890" />
-            <InfoItem label="🏠 Address" value="123 Main Street, City, Country" />
-            <InfoItem label="🆘 Emergency Contact" value="(987) 654-3210" />
+            <InfoItem label="📅 Date of Birth" value={currentUser.dob || currentUser.dateOfBirth || 'Not provided'} />
+            <InfoItem label="👤 Gender" value={currentUser.gender || 'Not provided'} />
+            <InfoItem label="📧 Email" value={currentUser.email || 'Not provided'} />
+            <InfoItem label="📞 Phone" value={currentUser.phone || currentUser.parentPhone || 'Not provided'} />
+            <InfoItem label="🏠 Address" value={currentUser.address || 'Not provided'} />
+            <InfoItem label="🆘 Emergency Contact" value={currentUser.emergencyContact || currentUser.parentPhone || 'Not provided'} />
           </Grid>
         </CardContent>
       </InfoCard>

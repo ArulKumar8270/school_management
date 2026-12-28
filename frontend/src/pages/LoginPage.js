@@ -127,7 +127,7 @@ const LoginPage = ({ role }) => {
                 <Typography sx={{ color: INSTIKIT.muted, mb: 4 }}>
                     Sign in to your account to continue
                 </Typography>
-                <form onSubmit={handleSubmit}>
+                {error && <div role="alert" style={{color:"#b00020",marginBottom:12,fontWeight:600}}>{error}</div>}<form onSubmit={handleSubmit}>
                     {role === "Student" ? (
                         <>
                             <FieldLabel>Roll Number</FieldLabel>

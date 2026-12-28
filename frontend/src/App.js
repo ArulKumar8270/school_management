@@ -1,5 +1,5 @@
-import React from 'react'
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import React, { useEffect } from 'react'
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useSelector } from 'react-redux';
 import LandingPage from './pages/LandingPage';
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -10,11 +10,13 @@ import ParentDashboard from './pages/parent/ParentDashboard';
 import LoginPage from './pages/LoginPage';
 import ChooseUser from './pages/ChooseUser';
 
+
+const ScrollToTop = () => { const { pathname } = useLocation(); useEffect(() => { window.scrollTo(0, 0); }, [pathname]); return null; };
 const App = () => {
   const { currentRole } = useSelector(state => state.user);
 
   return (
-    <Router>
+    <Router><ScrollToTop />
       {currentRole === null &&
         <Routes>
           <Route path="/" element={<LandingPage />} />
