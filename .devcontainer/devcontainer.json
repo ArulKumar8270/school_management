@@ -1,0 +1,11 @@
+{
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "ArulKumar8270/School_manageent": {
+          "permissions": { "contents": "write" }
+        }
+      }
+    }
+  }
+}
