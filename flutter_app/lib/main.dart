@@ -766,7 +766,7 @@ Future<Map<String, dynamic>> enrichBody(
         'sessions': int.tryParse('${out['sessions'] ?? ''}') ?? 1,
       },
     ];
-    out['sclassName'] = '';
+    
   }
   out.putIfAbsent(
     'applicantRole',
@@ -986,6 +986,7 @@ class _ModuleState extends State<ModuleScreen> {
     body['createdByRole'] = widget.session.role;
     if (widget.session.userId.isNotEmpty)
       body['createdBy'] = widget.session.userId;
+    if (body.values.every((v) => '$v'.trim().isEmpty)) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill required fields'))); return; }
     body.addAll(await enrichBody(body, widget.session));
     try {
       if (existing == null) {
